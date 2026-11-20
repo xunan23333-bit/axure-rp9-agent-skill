@@ -1,0 +1,490 @@
+{
+  "title": "Workspace",
+  "pages": [
+    {
+      "id": "home",
+      "name": "工作区",
+      "width": 420,
+      "height": 390,
+      "widgets": [
+        {
+          "type": "image",
+          "id": "thumbnail",
+          "name": "素材图",
+          "x": 20,
+          "y": 20,
+          "width": 60,
+          "height": 60,
+          "src": "asset.png"
+        },
+        {
+          "type": "input",
+          "id": "search",
+          "name": "搜索框",
+          "x": 100,
+          "y": 28,
+          "width": 158,
+          "height": 36,
+          "text": "初始值",
+          "placeholder": "搜索"
+        },
+        {
+          "type": "textarea",
+          "id": "notes",
+          "name": "备注框",
+          "x": 20,
+          "y": 95,
+          "width": 160,
+          "height": 60,
+          "placeholder": "备注"
+        },
+        {
+          "type": "panel",
+          "id": "switcher",
+          "name": "状态面板",
+          "x": 20,
+          "y": 180,
+          "width": 155,
+          "height": 44,
+          "states": [
+            {
+              "id": "a",
+              "name": "就绪",
+              "widgets": [
+                {
+                  "type": "text",
+                  "id": "ready",
+                  "name": "就绪文字",
+                  "x": 0,
+                  "y": 0,
+                  "width": 131,
+                  "height": 42,
+                  "text": "就绪文字"
+                }
+              ]
+            },
+            {
+              "id": "b",
+              "name": "运行",
+              "widgets": [
+                {
+                  "type": "text",
+                  "id": "running",
+                  "name": "运行文字",
+                  "x": 0,
+                  "y": 0,
+                  "width": 131,
+                  "height": 42,
+                  "text": "运行文字"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "eventType": "swipeLeft",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "stop"
+                    },
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "next",
+                      "loop": true
+                    },
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "next",
+                      "loop": true,
+                      "repeatMs": 1100,
+                      "delayFirst": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "eventType": "swipeRight",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "stop"
+                    },
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "previous",
+                      "loop": true
+                    },
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "next",
+                      "loop": true,
+                      "repeatMs": 1100,
+                      "delayFirst": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "id": "stop",
+          "name": "关闭自动切换",
+          "x": 200,
+          "y": 180,
+          "width": 180,
+          "height": 44,
+          "text": "关闭自动切换",
+          "fill": "#999999",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "setState",
+                      "target": "switcher",
+                      "state": "stop"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "id": "editor",
+          "name": "打开设置",
+          "x": 20,
+          "y": 254,
+          "width": 180,
+          "height": 44,
+          "text": "打开设置",
+          "fill": "#DDDDDD",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "wait",
+                      "ms": 90
+                    },
+                    {
+                      "type": "link",
+                      "target": "settings"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "options": [
+            "预览",
+            "编辑"
+          ],
+          "y": 28,
+          "type": "droplist",
+          "selectedIndex": 1,
+          "events": [
+            {
+              "eventType": "selectionChanged",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "show",
+                      "target": "notice"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "x": 266,
+          "height": 36,
+          "name": "模式列表",
+          "width": 132,
+          "id": "mode"
+        },
+        {
+          "y": 85,
+          "type": "checkbox",
+          "text": "启用",
+          "selected": true,
+          "x": 267,
+          "height": 28,
+          "name": "开启复选",
+          "width": 120,
+          "id": "enabled"
+        },
+        {
+          "y": 119,
+          "type": "radio",
+          "selected": true,
+          "text": "宽视图",
+          "radioGroup": "viewport",
+          "x": 267,
+          "height": 28,
+          "name": "宽视图",
+          "width": 120,
+          "id": "first"
+        },
+        {
+          "y": 147,
+          "type": "radio",
+          "text": "窄视图",
+          "radioGroup": "viewport",
+          "x": 267,
+          "height": 28,
+          "name": "窄视图",
+          "width": 120,
+          "id": "second"
+        },
+        {
+          "options": [
+            "状态",
+            "通知"
+          ],
+          "y": 310,
+          "type": "listbox",
+          "selectedIndex": 0,
+          "x": 20,
+          "height": 55,
+          "name": "功能列表",
+          "width": 160,
+          "id": "options"
+        },
+        {
+          "type": "text",
+          "text": "模式已修改",
+          "height": 35,
+          "y": 246,
+          "id": "notice",
+          "width": 160,
+          "x": 200,
+          "name": "选择提示"
+        }
+      ],
+      "events": [
+        {
+          "eventType": "load",
+          "cases": [
+            {
+              "actions": [
+                {
+                  "type": "setState",
+                  "target": "switcher",
+                  "state": "next",
+                  "loop": true,
+                  "repeatMs": 1100,
+                  "delayFirst": true
+                },
+                {
+                  "type": "hide",
+                  "target": "notice"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "项目设置",
+      "width": 415,
+      "height": 390,
+      "widgets": [
+        {
+          "type": "shape",
+          "id": "target",
+          "name": "接收区域",
+          "x": 192,
+          "y": 62,
+          "width": 48,
+          "height": 48,
+          "shape": "Ellipse",
+          "fill": "#CCCCCC"
+        },
+        {
+          "type": "panel",
+          "id": "object",
+          "name": "移动对象",
+          "x": 32,
+          "y": 62,
+          "width": 48,
+          "height": 48,
+          "states": [
+            {
+              "id": "shown",
+              "name": "当前",
+              "widgets": [
+                {
+                  "type": "shape",
+                  "id": "marker",
+                  "name": "移动元件",
+                  "x": 0,
+                  "y": 0,
+                  "width": 48,
+                  "height": 48,
+                  "shape": "Ellipse",
+                  "fill": "#333333"
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "eventType": "drag",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "moveX",
+                      "target": "object"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "eventType": "dragEnd",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "moveTo",
+                      "target": "object",
+                      "x": 192,
+                      "y": 62
+                    },
+                    {
+                      "type": "setState",
+                      "target": "status",
+                      "state": "ok"
+                    }
+                  ],
+                  "withinX": {
+                    "x": 192,
+                    "tolerance": 2
+                  }
+                },
+                {
+                  "actions": [
+                    {
+                      "type": "moveTo",
+                      "target": "object",
+                      "x": 32,
+                      "y": 62
+                    },
+                    {
+                      "type": "setState",
+                      "target": "status",
+                      "state": "idle"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "panel",
+          "id": "status",
+          "name": "反馈面板",
+          "x": 20,
+          "y": 150,
+          "width": 170,
+          "height": 44,
+          "states": [
+            {
+              "id": "idle",
+              "name": "待移动",
+              "widgets": [
+                {
+                  "type": "text",
+                  "id": "idleText",
+                  "name": "等待移动",
+                  "x": 0,
+                  "y": 0,
+                  "width": 131,
+                  "height": 42,
+                  "text": "等待移动"
+                }
+              ]
+            },
+            {
+              "id": "ok",
+              "name": "完成",
+              "widgets": [
+                {
+                  "type": "text",
+                  "id": "okText",
+                  "name": "移动通过",
+                  "x": 0,
+                  "y": 0,
+                  "width": 131,
+                  "height": 42,
+                  "text": "移动通过"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "id": "reset",
+          "name": "重置对象",
+          "x": 20,
+          "y": 222,
+          "width": 148,
+          "height": 40,
+          "text": "重置对象",
+          "fill": "#DDDDDD",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "moveTo",
+                      "target": "object",
+                      "x": 32,
+                      "y": 62
+                    },
+                    {
+                      "type": "setState",
+                      "target": "status",
+                      "state": "idle"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "parent": "home"
+    }
+  ]
+}
