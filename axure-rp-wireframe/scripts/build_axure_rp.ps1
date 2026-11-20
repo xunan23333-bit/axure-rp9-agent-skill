@@ -4,8 +4,12 @@ param(
     [Parameter(Mandatory)][string]$OutRp, [string]$PreviewDir
 )
 $ErrorActionPreference = 'Stop'
-$axure = (Resolve-Path -LiteralPath $AxureDir).Path
 $spec = (Resolve-Path -LiteralPath $SpecPath).Path
+$format = & (Join-Path $PSScriptRoot 'inspect_spec.ps1') -SpecPath $spec
+if ($format.Format -ne 'native') {
+    throw 'This is a zee-rp rp/1 specification. Use zee.cmd check and generate, or rewrite it explicitly in the native JSON format.'
+}
+$axure = (Resolve-Path -LiteralPath $AxureDir).Path
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutRp)
 $version = (Get-Item -LiteralPath (Join-Path $axure 'AxureRP9.exe')).VersionInfo
 $build = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart,$version.FileMinorPart,$version.FileBuildPart,$version.FilePrivatePart

@@ -16,6 +16,7 @@
 
 - [技能入口](axure-rp-wireframe/SKILL.md)
 - [JSON 规格](axure-rp-wireframe/references/spec.md)
+- [已有 zee-rp 规格的兼容路线](axure-rp-wireframe/references/zee-rp.md)
 - [基础能力与实现路径](axure-rp-wireframe/references/capabilities.md)
 - [验收与排查](axure-rp-wireframe/references/verification.md)
 
