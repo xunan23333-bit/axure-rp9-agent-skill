@@ -1,0 +1,316 @@
+{
+  "title": "Workshop catalog",
+  "pages": [
+    {
+      "id": "catalog",
+      "name": "Catalog",
+      "widgets": [
+        {
+          "type": "repeater",
+          "id": "items",
+          "name": "Workshop list",
+          "x": 20,
+          "y": 20,
+          "width": 260,
+          "height": 36,
+          "columns": [
+            "Title",
+            "Level"
+          ],
+          "rows": [
+            [
+              "陶艺 <入门>",
+              "Starter"
+            ],
+            [
+              "Weaving",
+              "Advanced"
+            ],
+            [
+              "Printmaking",
+              ""
+            ]
+          ],
+          "itemsPerPage": 2,
+          "widgets": [
+            {
+              "type": "text",
+              "id": "workshop",
+              "name": "Workshop title",
+              "x": 0,
+              "y": 0,
+              "width": 140,
+              "height": 36,
+              "text": "Title",
+              "column": "Title"
+            },
+            {
+              "type": "text",
+              "id": "level",
+              "name": "Workshop level",
+              "x": 150,
+              "y": 0,
+              "width": 100,
+              "height": 36,
+              "text": "Level",
+              "column": "Level"
+            }
+          ],
+          "rowGap": 8
+        },
+        {
+          "type": "shape",
+          "id": "next",
+          "name": "Next page",
+          "x": 20,
+          "y": 130,
+          "width": 110,
+          "height": 36,
+          "text": "Next",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "repeaterPage",
+                      "target": "items",
+                      "page": "next"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "shape",
+          "id": "previous",
+          "name": "Previous page",
+          "x": 140,
+          "y": 130,
+          "width": 110,
+          "height": 36,
+          "text": "Previous",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "repeaterPage",
+                      "target": "items",
+                      "page": "previous"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "width": 112,
+          "id": "first",
+          "name": "First page",
+          "y": 178,
+          "events": [
+            {
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "repeaterPage",
+                      "target": "items",
+                      "page": "first"
+                    }
+                  ]
+                }
+              ],
+              "eventType": "click"
+            }
+          ],
+          "text": "First page",
+          "type": "shape",
+          "height": 36,
+          "x": 20,
+          "fill": "#EEEEEE"
+        },
+        {
+          "width": 112,
+          "id": "last",
+          "name": "Last page",
+          "y": 178,
+          "events": [
+            {
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "repeaterPage",
+                      "target": "items",
+                      "page": "last"
+                    }
+                  ]
+                }
+              ],
+              "eventType": "click"
+            }
+          ],
+          "text": "Last page",
+          "type": "shape",
+          "height": 36,
+          "x": 140,
+          "fill": "#EEEEEE"
+        },
+        {
+          "width": 225,
+          "x": 20,
+          "type": "input",
+          "id": "level-input",
+          "height": 36,
+          "text": "Starter",
+          "y": 226,
+          "name": "Level query"
+        },
+        {
+          "width": 112,
+          "id": "filter",
+          "name": "Apply level",
+          "y": 274,
+          "events": [
+            {
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "replaceFilters": true,
+                      "locals": [
+                        {
+                          "target": "level-input",
+                          "name": "LevelQuery"
+                        }
+                      ],
+                      "type": "repeaterFilter",
+                      "filterName": "level",
+                      "value": "[[Item.Level == LevelQuery]]",
+                      "target": "items"
+                    }
+                  ]
+                }
+              ],
+              "eventType": "click"
+            }
+          ],
+          "text": "Apply level",
+          "type": "shape",
+          "height": 36,
+          "x": 20,
+          "fill": "#EEEEEE"
+        },
+        {
+          "width": 112,
+          "id": "clear",
+          "name": "Remove level",
+          "y": 274,
+          "events": [
+            {
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "removeRepeaterFilter",
+                      "filterName": "level",
+                      "target": "items"
+                    }
+                  ]
+                }
+              ],
+              "eventType": "click"
+            }
+          ],
+          "text": "Remove level",
+          "type": "shape",
+          "height": 36,
+          "x": 140,
+          "fill": "#EEEEEE"
+        },
+        {
+          "width": 112,
+          "id": "clearAll",
+          "name": "Clear all",
+          "y": 322,
+          "events": [
+            {
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "target": "items",
+                      "type": "removeRepeaterFilter"
+                    }
+                  ]
+                }
+              ],
+              "eventType": "click"
+            }
+          ],
+          "text": "Clear all",
+          "type": "shape",
+          "height": 36,
+          "x": 20,
+          "fill": "#EEEEEE"
+        }
+      ]
+    },
+    {
+      "widgets": [
+        {
+          "width": 300,
+          "x": 15,
+          "type": "panel",
+          "id": "empty-panel",
+          "height": 160,
+          "y": 10,
+          "states": [
+            {
+              "widgets": [
+                {
+                  "width": 240,
+                  "id": "empty-items",
+                  "rows": [],
+                  "name": "Empty list",
+                  "y": 0,
+                  "widgets": [
+                    {
+                      "width": 240,
+                      "x": 0,
+                      "type": "text",
+                      "id": "empty-title",
+                      "height": 36,
+                      "column": "Title",
+                      "y": 0,
+                      "name": "Empty row"
+                    }
+                  ],
+                  "type": "repeater",
+                  "height": 36,
+                  "columns": [
+                    "Title"
+                  ],
+                  "x": 0
+                }
+              ],
+              "name": "Base",
+              "id": "base"
+            }
+          ],
+          "name": "Empty page panel"
+        }
+      ],
+      "name": "Empty",
+      "id": "empty"
+    }
+  ]
+}

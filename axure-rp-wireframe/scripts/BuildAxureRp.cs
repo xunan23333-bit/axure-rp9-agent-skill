@@ -14,9 +14,19 @@ using Axure.DocumentModel.Interaction;
 using Axure.Platform;
 using Axure.Platform.Drawing;
 using Axure.Generators.Generators;
+using IScope = Axure.StringFunctionsParser.IScope;
+using IVariable = Axure.StringFunctionsParser.IVariable;
+using ErrorSTO = Axure.StringFunctionsParser.ErrorSTO;
 
 class BuildAxureRp {
  static string Ax;
+ static Dictionary<string,zg> Variables;
+ static mi VariableStore;
+ static Dictionary<string,LogicalComparison> Comparisons() { return new Dictionary<string,LogicalComparison> {
+  {"eq",LogicalComparison.Equals},{"ne",LogicalComparison.NotEquals},
+  {"gt",LogicalComparison.GreaterThan},{"ge",LogicalComparison.GreaterThanEqualTo},
+  {"lt",LogicalComparison.LessThan},{"le",LogicalComparison.LessThanEqualTo}
+ }; }
  const string Pine="#333333";
  static readonly Dictionary<string,double> Durations=new Dictionary<string,double>();
  static readonly BindingFlags Flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static|BindingFlags.Instance;
@@ -79,9 +89,12 @@ class BuildAxureRp {
   for(int i=0;i<names.Length;i++) { all[i].Name=names[i]; all[i].DiagramObjects.Clear(); }
   return all;
  }
- static void SetCases(g4 widget,IxEventType kind,params IxCase[] cases) {
+ static ael InteractionMap(g4 widget) {
   var w=widget as kr;
-  var map=w!=null?w.IxMap:((ok)widget).IxMap;
+  return w!=null?w.IxMap:((ok)widget).IxMap;
+ }
+ static void SetCases(g4 widget,IxEventType kind,params IxCase[] cases) {
+  var map=InteractionMap(widget);
   var en=(o0)Call(map,typeof(ael),"b",typeof(o0),new[]{typeof(IxEventType)},kind);
   for(int i=0;i<cases.Length;i++) {
    cases[i].IxMap=map;
@@ -149,6 +162,13 @@ class BuildAxureRp {
   var file=new ach();
   oj.a(file,(xt)1,spec.title??"Prototype");
   var root=(oj)Call(file,typeof(ach),"a",typeof(oj),new Type[0]);
+  VariableStore=(mi)typeof(x3).GetFields(Flags).Single(f=>f.FieldType==typeof(mi)).GetValue(root);
+  Variables=new Dictionary<string,zg>(StringComparer.OrdinalIgnoreCase);
+  foreach(var variable in spec.variables??new List<VariableSpec>()) {
+   Require(variable!=null && ValidIdentifier(variable.name),"Invalid global variable name.");
+   Require(VariableStore.GetVarByName(variable.name)==null,"Duplicate or reserved variable: "+variable.name);
+   Variables.Add(variable.name,VariableStore.a(variable.name,variable.value??""));
+  }
   var sitemap=new pg(root);
   root.a(sitemap);
   var tree=(r3)Call(sitemap,typeof(cb),"a",typeof(r3),new Type[0]);
@@ -254,6 +274,11 @@ class BuildAxureRp {
   foreach(var wanted in specification??new List<WidgetSpec>()) {
    var widget=visible.SingleOrDefault(item=>item.Name==wanted.name);
    Require(widget!=null,"Missing saved widget: "+wanted.name);
+   if(wanted.type=="repeater") {
+    var repeater=(Axure.DocumentAPI.Widgets.RPRepeater)widget;
+    CheckSaved(repeater.BaseDiagram.Widgets,wanted.widgets);
+    CheckSavedRepeater(repeater,wanted);
+   }
    if(wanted.type!="panel") continue;
    var panel=(Axure.DocumentAPI.Widgets.RPDynamicPanel)widget;
    var loaded=panel.PanelStates.ToArray();
@@ -264,6 +289,73 @@ class BuildAxureRp {
    }
   }
  }
+ static void CheckSavedRepeater(Axure.DocumentAPI.Widgets.RPRepeater widget,WidgetSpec spec) {
+  var repeater=(Repeater)typeof(RPWidget).GetProperty("DiagramObject",Flags).GetValue(widget,null);
+  var data=repeater.Data;
+  var columns=(IEnumerable<string>)Call(data,typeof(j3),"d",typeof(IEnumerable<string>),Type.EmptyTypes);
+  Require(columns.SequenceEqual(spec.columns),"Repeater columns changed after reopening: "+spec.id);
+  Require((int)Call(data,typeof(j3),"a",typeof(int),Type.EmptyTypes)==spec.rows.Count,
+   "Repeater row count changed after reopening: "+spec.id);
+  var readCell=typeof(j3).GetMethods(Flags).Single(m=>m.Name=="a" && m.ReturnType==typeof(gd)
+   && m.GetParameters().Select(p=>p.ParameterType).SequenceEqual(new[]{typeof(int),typeof(int)}));
+  var readText=typeof(gd).GetMethods(Flags).Single(m=>m.Name=="a" && m.ReturnType==typeof(string) && m.GetParameters().Length==0);
+  for(int row=0;row<spec.rows.Count;row++) {
+   for(int column=0;column<spec.columns.Count;column++) {
+    var cell=readCell.Invoke(data,new object[]{row,column});
+    Require((string)readText.Invoke(cell,null)==spec.rows[row][column],
+     "Repeater cell changed after reopening: "+spec.id+" row "+(row+1)+" column "+spec.columns[column]);
+   }
+  }
+  Require(repeater.ItemsPerPage==(spec.itemsPerPage==0?-1:spec.itemsPerPage) && repeater.VerticalSpacing==spec.rowGap,
+   "Repeater layout changed after reopening: "+spec.id);
+ }
+ static Repeater BuildRepeater(tk diagram,WidgetSpec spec,string assets) {
+  var reserved=new HashSet<string>(new[]{"index","isFirst","isLast","isEven","isOdd"},StringComparer.OrdinalIgnoreCase);
+  Require(spec.columns!=null && spec.columns.Count>0 && spec.columns.All(ValidIdentifier) &&
+   spec.columns.Distinct(StringComparer.OrdinalIgnoreCase).Count()==spec.columns.Count &&
+   !spec.columns.Any(reserved.Contains),"Repeater needs unique, non-reserved column identifiers: "+spec.id);
+  Require(spec.rows!=null && spec.rows.All(row=>row!=null && row.Count==spec.columns.Count &&
+   row.All(value=>value!=null)),"Each repeater row needs one string per column: "+spec.id);
+  Require(spec.itemsPerPage>=0 && spec.rowGap>=0,"Repeater itemsPerPage and rowGap must be nonnegative: "+spec.id);
+  Require(spec.widgets!=null && spec.widgets.Count>0,"Repeater needs a row template: "+spec.id);
+  foreach(var item in spec.widgets) {
+   Require(item!=null && (item.type=="text" || item.type=="shape" || item.type=="image"),
+    "Repeater template supports text, shape and image: "+spec.id);
+   Require(item.name!="Repeater row bounds","Reserved repeater template widget name: "+item.name);
+   Require(item.events==null || item.events.Count==0,"Repeater template widget events are unsupported: "+item.id);
+   Require(item.x>=0 && item.y>=0 && (long)item.x+item.width<=spec.width && (long)item.y+item.height<=spec.height,
+    "Repeater template widget lies outside its row: "+item.id);
+   Require(item.column==null || (item.type!="image" && spec.columns.Contains(item.column)),
+    "Repeater column binding requires a text or shape and a declared column: "+item.id);
+  }
+  var repeater=new Repeater(Owner(diagram));
+  Place(diagram,repeater,spec.name,spec.x,spec.y,spec.width,spec.height);
+  repeater.FitToContent=true;
+  var data=repeater.Data;
+  // A new RP9 dataset starts with one column and zero rows.
+  data.b(0,false);
+  for(int column=0;column<spec.columns.Count;column++) {
+   data.c(column,false);
+   data.a(column,spec.columns[column],false);
+  }
+  for(int row=0;row<spec.rows.Count;row++) {
+   data.a(row,false);
+   for(int column=0;column<spec.columns.Count;column++)
+    data.a(row,column,new gd(spec.rows[row][column]),false,false);
+  }
+  var rowWidgets=new Dictionary<string,kr>(StringComparer.Ordinal);
+  Box(repeater.BaseDiagram,"Repeater row bounds",0,0,spec.width,spec.height);
+  AddWidgets(repeater.BaseDiagram,spec.widgets,assets,rowWidgets,new Dictionary<DynamicPanel,Dictionary<string,yf>>(),
+   new List<Tuple<g4,List<EventSpec>>>());
+  repeater.SetRepeaterStyle(new List<hw>{
+   hw.a(PName.VERTICAL_SPACING,(double)spec.rowGap,null),
+   hw.a(PName.ITEMS_PER_PAGE,spec.itemsPerPage==0?-1:spec.itemsPerPage,null)
+  });
+  var actions=spec.widgets.Where(item=>item.column!=null).Select(item=>
+   TextOrVariable(repeater,new ActionSpec{type="setText",target=item.id,value="[[Item."+item.column+"]]"},rowWidgets)).ToArray();
+  if(actions.Length>0) SetCases(repeater,IxEventType.OnItemLoad,Case(repeater,"Set row labels",null,true,actions));
+  return repeater;
+ }
  static void AddWidgets(tk diagram,List<WidgetSpec> specs,string assets,Dictionary<string,kr> widgets,
   Dictionary<DynamicPanel,Dictionary<string,yf>> states,List<Tuple<g4,List<EventSpec>>> events) {
   var names=new HashSet<string>(StringComparer.Ordinal);
@@ -271,6 +363,9 @@ class BuildAxureRp {
    Require(w!=null && !String.IsNullOrWhiteSpace(w.id) && !String.IsNullOrWhiteSpace(w.name)
     && w.width>0 && w.height>0,"Each widget needs id, name, positive width and height.");
    Require(names.Add(w.name),"Duplicate widget name in a diagram: "+w.name);
+   Require(w.column==null || diagram is x1,"A column binding requires a repeater row: "+w.id);
+   Require(w.type=="repeater" || (w.columns==null && w.rows==null && w.widgets==null && w.rowGap==0 && w.itemsPerPage==0),
+    "Repeater fields require a repeater widget: "+w.id);
    kr widget;
    switch(w.type) {
     case "shape":
@@ -280,13 +375,32 @@ class BuildAxureRp {
       Require(Enum.TryParse<Shape>(w.shape,true,out shape) && Enum.IsDefined(typeof(Shape),shape),"Unknown shape: "+w.shape);
      }
      widget=Box(diagram,w.name,w.x,w.y,w.width,w.height,w.fill,w.radius,w.stroke,shape,
-      w.text??"",w.fontSize>0?w.fontSize:14,w.color??Pine,w.bold,w.center);
+      w.text??w.column??"",w.fontSize>0?w.fontSize:14,w.color??Pine,w.bold,w.center);
      break;
     case "input":
     case "textarea":
      PlainTextObject field=w.type=="input"?(PlainTextObject)new TextBox(Owner(diagram)):new TextArea(Owner(diagram));
      Place(diagram,field,w.name,w.x,w.y,w.width,w.height);
      field.Text=w.text??"";
+     field.ReadOnly=w.readOnly;
+     if(w.inputType!=null) {
+      InputType inputType;
+      Require(field is TextBox && Enum.TryParse<InputType>(w.inputType,false,out inputType)
+       && Enum.IsDefined(typeof(InputType),w.inputType),"Invalid inputType: "+w.inputType);
+      field.Type=(InputType)Enum.Parse(typeof(InputType),w.inputType);
+     }
+     if(w.color!=null) Style(field,PName.FORE_GROUND_FILL,Fill(w.color));
+     if(w.fontName!=null) Style(field,PName.FONT_NAME,w.fontName);
+     if(w.alignment!=null) {
+      Require(w.alignment=="left" || w.alignment=="center","Input alignment must be left or center.");
+      Style(field,PName.HORIZONTAL_ALIGNMENT,w.alignment=="center"?AxStringAlignment.Center:AxStringAlignment.Near);
+     }
+     if(w.paddingX>0) {
+      Style(field,PName.PADDING_LEFT,(double)w.paddingX);
+      Style(field,PName.PADDING_RIGHT,(double)w.paddingX);
+     }
+     if(w.radius>0) Style(field,PName.CORNER_RADIUS,(double)w.radius);
+     if(w.bold) Style(field,PName.FONT_WEIGHT,700);
      field.PlaceholderText=w.placeholder??"";
      if(w.fill!=null) Style(field,PName.FILL,Fill(w.fill));
      if(w.stroke!=null) Style(field,PName.BORDER_FILL,Fill(w.stroke));
@@ -335,8 +449,13 @@ class BuildAxureRp {
      }
      widget=panel;
      break;
+    case "repeater":
+     widget=BuildRepeater(diagram,w,assets);
+     break;
     default: throw new InvalidDataException("Unsupported widget type: "+w.type);
    }
+   if(w.hidden) widget.PrototypeVisible=false;
+   if(w.disabled) widget.Disabled=true;
    widgets.Add(w.id,widget);
    events.Add(Tuple.Create((g4)widget,w.events));
   }
@@ -347,7 +466,8 @@ class BuildAxureRp {
    {"load",IxEventType.OnLoad},{"click",IxEventType.OnClick},{"swipeLeft",IxEventType.OnSwipeLeft},
    {"swipeRight",IxEventType.OnSwipeRight},{"drag",IxEventType.OnDrag},{"dragEnd",IxEventType.OnDragDrop},
    {"textChanged",IxEventType.OnTextChange},{"selectionChanged",IxEventType.OnSelectionChange},
-   {"selectedChanged",IxEventType.OnSelectedChange}
+   {"selectedChanged",IxEventType.OnSelectedChange},{"focus",IxEventType.OnFocus},
+   {"lostFocus",IxEventType.OnLostFocus},{"panelStateChanged",IxEventType.OnPanelStateChange}
   };
   var bound=new HashSet<IxEventType>();
   var origin=(ki)source;
@@ -357,9 +477,13 @@ class BuildAxureRp {
    bool gesture=e.eventType=="swipeLeft" || e.eventType=="swipeRight" || e.eventType=="drag" || e.eventType=="dragEnd";
    Require(!gesture || source is DynamicPanel,"Gesture events require a dynamic panel: "+e.eventType);
    Require(!(source is yo) || kind==IxEventType.OnLoad,"Pages support only the load event.");
+   Require(!(source is Repeater) || kind==IxEventType.OnLoad,"Repeater supports the load event and generated column bindings.");
    if(kind==IxEventType.OnTextChange) Require(source is TextBox || source is TextArea,"textChanged requires an input or textarea.");
    if(kind==IxEventType.OnSelectionChange) Require(source is ListObject,"selectionChanged requires a list widget.");
    if(kind==IxEventType.OnSelectedChange) Require(source is SelectionButton,"selectedChanged requires a checkbox or radio.");
+   if(kind==IxEventType.OnFocus || kind==IxEventType.OnLostFocus)
+    Require(source is PlainTextObject,"Focus events require an input or textarea.");
+   if(kind==IxEventType.OnPanelStateChange) Require(source is DynamicPanel,"panelStateChanged requires a panel.");
    Require(bound.Add(kind),"Duplicate event: "+e.eventType);
    Require(e.cases!=null && e.cases.Count>0,"Event cases required.");
    var cases=new List<IxCase>();
@@ -367,21 +491,153 @@ class BuildAxureRp {
     var c=e.cases[index];
     Require(c.actions!=null && c.actions.Count>0,"Actions required for each case.");
     Expr condition=null;
-    if(c.withinX!=null) {
+    Require(c.withinX==null || c.condition==null,"Use withinX or condition, not both.");
+    if(c.condition!=null) condition=BuildCondition(Owner(origin),c.condition,widgets);
+    else if(c.withinX!=null) {
      Require(source is DynamicPanel && c.withinX.tolerance>=0,"withinX requires a panel and a nonnegative tolerance.");
      var owner=Owner(origin);
      condition=new BinaryExpr(owner,LogicalComparison.LessThanEqualTo,
       new StringLiteral(owner,"[[Math.abs(This.x - "+c.withinX.x.ToString(CultureInfo.InvariantCulture)+")]]",new fq(),null,null),
       new StringLiteral(owner,c.withinX.tolerance.ToString(CultureInfo.InvariantCulture),new fq(),null,null));
-    } else Require(index==e.cases.Count-1,"Unconditional case must appear last.");
+    } else Require(index==e.cases.Count-1 || e.cases[index+1].newIf,"An unconditional case must end its if group.");
     var actions=c.actions.Select(a=>Action(origin,a,widgets,states,pages)).ToArray();
-    cases.Add(Case(origin,c.name??("Case "+(index+1)),condition,index==0,actions));
+    cases.Add(Case(origin,c.name??("Case "+(index+1)),condition,index==0||c.newIf,actions));
    }
    SetCases(source,kind,cases.ToArray());
   }
  }
+ static bool ValidIdentifier(string name) {
+  return name!=null && System.Text.RegularExpressions.Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]*$");
+ }
+ sealed class ExpressionScope : IScope {
+  readonly fq locals;
+  readonly mi globals;
+  public ExpressionScope(fq locals,mi globals) { this.locals=locals; this.globals=globals; }
+  public IVariable GetVarByName(string name) { return locals.GetVarByName(name)??globals.GetVarByName(name); }
+ }
+ static StringLiteral Value(ra owner,string value,List<LocalSpec> locals,Dictionary<string,kr> widgets) {
+  return new StringLiteral(owner,value,ExpressionLocals(owner,value,locals,widgets),null,null);
+ }
+ static fq ExpressionLocals(ra owner,string value,List<LocalSpec> locals,Dictionary<string,kr> widgets) {
+  Require(value!=null,"An expression or literal value is required.");
+  var scope=new fq();
+  var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  foreach(var local in locals??new List<LocalSpec>()) {
+   Require(local!=null && ValidIdentifier(local.name) && names.Add(local.name) && !Variables.ContainsKey(local.name),
+    "Invalid or duplicate local variable name.");
+   var target=Lookup(widgets,local.target,"local widget target");
+   var path=new DiagramObjectPathLiteral(owner,PathFor(owner,target));
+   Require(local.property==null || local.property=="text" || local.property=="selectedOption","Unknown local variable property: "+local.property);
+   if(local.property=="selectedOption") Require(target is ListObject,"selectedOption requires a list widget.");
+   var get=local.property=="selectedOption"?"GetSelectedOption":"GetWidgetText";
+   scope.a(new er(local.name,new FCall(owner,get,new Expr[]{path})));
+  }
+  if(value.Contains("[[")) {
+   var expressions=global::Evaluator.getSTOsForExpressions(value,new ExpressionScope(scope,VariableStore));
+   Require(expressions.Any() && expressions.All(expr=>expr!=null && !(expr is ErrorSTO) &&
+    expr.Type!=Axure.StringFunctionsParser.Type.Error),"Invalid Axure expression: "+value);
+  }
+  return scope;
+ }
+ static Expr BuildCondition(ra owner,ConditionSpec condition,Dictionary<string,kr> widgets) {
+  var clauses=condition.all??condition.any;
+  if(clauses!=null) {
+   Require((condition.all==null || condition.any==null) && clauses.Count>0 && condition.op==null
+    && condition.left==null && condition.right==null && condition.locals==null,"Invalid condition group.");
+   var op=condition.all!=null?LogicalComparison.And:LogicalComparison.Or;
+   return clauses.Select(c=>BuildCondition(owner,c,widgets)).Aggregate((a,b)=>new BinaryExpr(owner,op,a,b));
+  }
+  Require(condition.op!=null,"Condition requires an operator.");
+  return new BinaryExpr(owner,Lookup(Comparisons(),condition.op,"comparison operator"),
+   Value(owner,condition.left,condition.locals,widgets),Value(owner,condition.right,condition.locals,widgets));
+ }
+ static IxAction TextOrVariable(ki source,ActionSpec spec,Dictionary<string,kr> widgets) {
+  var owner=Owner(source);
+  var value=Value(owner,spec.value,spec.locals,widgets);
+  if(spec.type=="setVariable") {
+   var variable=Lookup(Variables,spec.target,"global variable");
+   const string function="SetGlobalVariableValue";
+   var action=new IxActionSetFunction(owner,function);
+   action.ReplaceSubExpression(variable,new FCall(owner,function,new Expr[]{new GlobalVariableLiteral(owner,variable),value}));
+   return action;
+  }
+  var widget=Lookup(widgets,spec.target,"text widget");
+  if(spec.type=="setOption")
+   Require(widget is ListObject,"setOption requires a list widget.");
+  else Require(widget is PlainTextObject || widget is VectorShape,"setText requires a shape, text, input or textarea.");
+  var path=PathFor(owner,widget);
+  var literal=new DiagramObjectPathLiteral(owner,path);
+  var isInput=widget is PlainTextObject;
+  var set=spec.type=="setOption"?"SetSelectedOption":isInput?"SetWidgetFormText":"SetWidgetRichText";
+  var change=new IxActionSetFunction(owner,set);
+  var args=set=="SetWidgetRichText"?new Expr[]{literal,value,new BooleanLiteral(owner,true)}:new Expr[]{literal,value};
+  change.ReplaceSubExpression(path,new FCall(owner,set,args));
+  return change;
+ }
  static IxAction Action(ki source,ActionSpec spec,Dictionary<string,kr> widgets,
   Dictionary<DynamicPanel,Dictionary<string,yf>> states,Dictionary<string,yo> pages) {
+  if(spec.type=="repeaterFilter" || spec.type=="removeRepeaterFilter") {
+   var repeater=Lookup(widgets,spec.target,"repeater target") as Repeater;
+   Require(repeater!=null,"Filter action requires a repeater: "+spec.target);
+   var owner=Owner(source);
+   var path=PathFor(owner,repeater);
+   if(spec.type=="removeRepeaterFilter") {
+    var remove=new IxRemoveFilterFromRepeaterAction(owner);
+    remove.AddPath(path);
+    remove.SetRemoveAll(path,spec.filterName==null);
+    if(spec.filterName!=null) {
+     Require(!String.IsNullOrWhiteSpace(spec.filterName),"Repeater filter name cannot be blank.");
+     remove.SetFilterToRemove(path,spec.filterName);
+    }
+    return remove;
+   }
+   Require(!String.IsNullOrWhiteSpace(spec.filterName),"A repeater filter needs a name.");
+   Require(spec.value!=null && spec.value.StartsWith("[[") && spec.value.EndsWith("]]"),
+    "A repeater filter needs a Boolean Axure expression enclosed in [[ and ]].");
+   var filter=new IxAddFilterToRepeaterAction(owner){IxMap=InteractionMap((g4)source)};
+   filter.AddPath(path);
+   filter.SetLabel(path,spec.filterName);
+   filter.SetRemoveOtherFilters(path,spec.replaceFilters);
+   filter.SetFilter(path,spec.value,ExpressionLocals(owner,spec.value,spec.locals,widgets));
+   return filter;
+  }
+  if(spec.type=="repeaterPage") {
+   var repeater=Lookup(widgets,spec.target,"repeater target") as Repeater;
+   Require(repeater!=null && repeater.ItemsPerPage>0,"repeaterPage requires a paginated repeater: "+spec.target);
+   var owner=Owner(source);
+   var action=new IxSetRepeaterToPageAction(owner){IxMap=InteractionMap((g4)source)};
+   var path=PathFor(owner,repeater);
+   action.AddPath(path);
+   switch(spec.page) {
+    case "next": action.SetSetPageType(path,SetPageType.Next); break;
+    case "previous": action.SetSetPageType(path,SetPageType.Previous); break;
+    case "last": action.SetSetPageType(path,SetPageType.Last); break;
+    case "first":
+     action.SetSetPageType(path,SetPageType.Value);
+     action.SetPageValue(path,"1",new fq());
+     break;
+    default: throw new InvalidDataException("Invalid repeater page: "+spec.page);
+   }
+   return action;
+  }
+  if(spec.type=="setText" || spec.type=="setVariable" || spec.type=="setOption") return TextOrVariable(source,spec,widgets);
+  if(spec.type=="enable" || spec.type=="disable") {
+   var enable=spec.type=="enable";
+   var owner=Owner(source);
+   var action=new IxEnableDisableWidgetsAction(owner,enable);
+   var path=PathFor(owner,Lookup(widgets,spec.target,"widget target"));
+   action.AddPath(path);
+   action.SetEnable(path,enable);
+   return action;
+  }
+  if(spec.type=="fireClick") {
+   var owner=Owner(source);
+   var action=new IxFireEventsAction(owner,false);
+   var path=PathFor(owner,Lookup(widgets,spec.target,"click target"));
+   action.AddPath(path);
+   action.AddFiredEvent(path,IxEventType.OnClick);
+   return action;
+  }
   if(spec.type=="link") return Go(source,Lookup(pages,spec.target,"page target"));
   if(spec.type=="show" || spec.type=="hide" || spec.type=="toggle") {
    var owner=Owner(source);
@@ -414,6 +670,11 @@ class BuildAxureRp {
 public class ProjectSpec {
  public string title {get;set;}
  public List<PageSpec> pages {get;set;}
+ public List<VariableSpec> variables {get;set;}
+}
+public class VariableSpec {
+ public string name {get;set;}
+ public string value {get;set;}
 }
 public class PageSpec {
  public string parent {get;set;}
@@ -442,6 +703,13 @@ public class WidgetSpec {
  public int radius {get;set;}
  public string src {get;set;}
  public string placeholder {get;set;}
+ public bool readOnly {get;set;}
+ public string fontName {get;set;}
+ public string alignment {get;set;}
+ public int paddingX {get;set;}
+ public string inputType {get;set;}
+ public bool hidden {get;set;}
+ public bool disabled {get;set;}
  public List<string> options {get;set;}
  public int selectedIndex {get;set;}
  public bool selected {get;set;}
@@ -449,6 +717,12 @@ public class WidgetSpec {
  public bool bold {get;set;}
  public bool center {get;set;}
  public List<StateSpec> states {get;set;}
+ public List<string> columns {get;set;}
+ public List<List<string>> rows {get;set;}
+ public List<WidgetSpec> widgets {get;set;}
+ public string column {get;set;}
+ public int itemsPerPage {get;set;}
+ public int rowGap {get;set;}
  public List<EventSpec> events {get;set;}
 }
 public class StateSpec {
@@ -463,7 +737,22 @@ public class EventSpec {
 public class CaseSpec {
  public string name {get;set;}
  public WithinSpec withinX {get;set;}
+ public ConditionSpec condition {get;set;}
+ public bool newIf {get;set;}
  public List<ActionSpec> actions {get;set;}
+}
+public class ConditionSpec {
+ public string left {get;set;}
+ public string op {get;set;}
+ public string right {get;set;}
+ public List<LocalSpec> locals {get;set;}
+ public List<ConditionSpec> all {get;set;}
+ public List<ConditionSpec> any {get;set;}
+}
+public class LocalSpec {
+ public string name {get;set;}
+ public string target {get;set;}
+ public string property {get;set;}
 }
 public class WithinSpec {
  public int x {get;set;}
@@ -473,6 +762,9 @@ public class ActionSpec {
  public string type {get;set;}
  public string target {get;set;}
  public string state {get;set;}
+ public string page {get;set;}
+ public string filterName {get;set;}
+ public bool replaceFilters {get;set;}
  public int repeatMs {get;set;}
  public int ms {get;set;}
  public bool loop {get;set;}
@@ -480,4 +772,6 @@ public class ActionSpec {
  public int x {get;set;}
  public int y {get;set;}
  public bool animate {get;set;}
+ public string value {get;set;}
+ public List<LocalSpec> locals {get;set;}
 }

@@ -34,7 +34,7 @@ $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $work = Join-Path $temp ('axure-rp-build-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
 $fontLink = Join-Path $work 'Fonts'
-$references = 'Core','Platform','Platform.Win32','Model','AxDoc','Generators','Component','Client','Client.Win32','System.ValueTuple','StringFunctionsParser'
+$references = 'Core','Platform','Platform.Win32','Model','AxDoc','Generators','Component','Client','Client.Win32','System.ValueTuple','StringFunctionsParser','StringFunctions'
 try {
     New-Item -ItemType Junction -Path $fontLink -Target (Join-Path $axure 'Fonts') | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BuildAxureRp.cs') -Destination (Join-Path $work 'BuildAxureRp.cs')
