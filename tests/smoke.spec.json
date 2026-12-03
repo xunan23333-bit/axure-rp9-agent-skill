@@ -359,7 +359,7 @@
                 {
                   "actions": [
                     {
-                      "type": "moveX",
+                      "type": "moveX", "minX":32, "maxX":220,
                       "target": "object"
                     }
                   ]

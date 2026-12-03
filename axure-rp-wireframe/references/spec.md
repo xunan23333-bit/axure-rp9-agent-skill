@@ -67,7 +67,7 @@ JSON 使用 UTF-8。数组有序，字段区分大小写。坐标和尺寸使用
 | `fireClick` | 触发本页 `target` 元件的点击用例。保持调用链单向，避免无界递归。 |
 | `wait` | `ms` 为正整数毫秒。 |
 | `setState` | `target` 为本页面板 ID，`state` 为状态 ID 或保留值 `next`、`previous`、`stop`。前后切换时可选 `loop`、`repeatMs` 和 `delayFirst`。 |
-| `moveX` | `target` 为本页需要随拖动横移的面板 ID。 |
+| `moveX` | `target` 为本页需要随拖动横移的面板 ID。可同时给整数 `minX` 和 `maxX`，限制面板左缘可达的页面横坐标。嵌套面板需要计入父面板横坐标。 |
 | `moveTo` | `target` 为面板 ID，`x`、`y` 为其画布内目标坐标，`animate` 可选。 |
 | `repeaterPage` | `target` 为已开启分页的本页中继器，`page` 为 `first`、`previous`、`next` 或 `last`。 |
 | `repeaterFilter` | `target` 为本页中继器，`filterName` 为筛选名，`value` 为布尔表达式，如 `[[Item.Level == 'Starter']]`。可带 `locals` 读取外部元件。设置 `replaceFilters: true` 时应用新筛选并清除其他筛选。 |

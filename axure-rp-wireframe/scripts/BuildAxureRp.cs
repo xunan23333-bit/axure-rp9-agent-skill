@@ -130,12 +130,21 @@ class BuildAxureRp {
   var owner=Owner(source);
   return new IxLinkWindowAction(owner) {Target=new IxTarget(owner){TargetPagePackageId=(Guid)Call(target,typeof(ra),"i",typeof(Guid),new Type[0])}};
  }
- static IxAction Move(ki source,DynamicPanel panel,MoveBehavior behavior,int x=0,int y=0,bool animate=false) {
+ static IxAction Move(ki source,DynamicPanel panel,MoveBehavior behavior,int x=0,int y=0,bool animate=false,int? minX=null,int? maxX=null) {
   var owner=Owner(source);
   var action=new IxMoveWidgetAction(owner,Durations){IxMap=((kr)source).IxMap};
   var path=PathFor(owner,panel);
   action.AddPath(path);
   action.SetMoveType(path,behavior);
+  if(minX.HasValue || maxX.HasValue) {
+   Require(behavior==MoveBehavior.DragX && minX.HasValue && maxX.HasValue && minX.Value<=maxX.Value,
+     "Set minX and maxX together, in ascending order, on moveX.");
+   Func<LogicalComparison,int,Expr> bound=(op,limit)=>new BinaryExpr(owner,op,
+     new BoundaryDirectionLiteral("left",new StringLiteral(owner,"[[Target.left+DragX]]",new fq(),null,null)),
+     new StringLiteral(owner,limit.ToString(CultureInfo.InvariantCulture),new fq(),null,null));
+   action.SetBoundaryCondition(path,new BinaryExpr(owner,LogicalComparison.And,
+     bound(LogicalComparison.GreaterThanEqualTo,minX.Value),bound(LogicalComparison.LessThanEqualTo,maxX.Value)));
+  }
   if(behavior==MoveBehavior.Location) {
    action.SetXValue(path,x.ToString(CultureInfo.InvariantCulture),new fq()); action.SetYValue(path,y.ToString(CultureInfo.InvariantCulture),new fq());
    if(animate) { action.SetDuration(path,160); action.SetEasing(path,AnimationEasing.Swing); }
@@ -225,6 +234,7 @@ class BuildAxureRp {
   Console.WriteLine("Saved "+args[2]);
  }
  static void CheckFields(object value,Type type,string path) {
+  type=Nullable.GetUnderlyingType(type)??type;
   if(value==null) return;
   if(type.IsGenericType && type.GetGenericTypeDefinition()==typeof(List<>)) {
    var list=value as System.Collections.IList;
@@ -654,7 +664,7 @@ class BuildAxureRp {
   }
   if(spec.type=="moveX" || spec.type=="moveTo") {
    Require(source is kr,"Movement actions require a widget event.");
-   return Move(source,(DynamicPanel)Lookup(widgets,spec.target,"widget target"),spec.type=="moveX"?MoveBehavior.DragX:MoveBehavior.Location,spec.x,spec.y,spec.animate);
+   return Move(source,(DynamicPanel)Lookup(widgets,spec.target,"widget target"),spec.type=="moveX"?MoveBehavior.DragX:MoveBehavior.Location,spec.x,spec.y,spec.animate,spec.minX,spec.maxX);
   }
   Require(spec.type=="setState","Unknown action: "+spec.type);
   Require(spec.repeatMs>=0,"repeatMs must be nonnegative.");
@@ -772,6 +782,8 @@ public class ActionSpec {
  public int x {get;set;}
  public int y {get;set;}
  public bool animate {get;set;}
+ public int? minX {get;set;}
+ public int? maxX {get;set;}
  public string value {get;set;}
  public List<LocalSpec> locals {get;set;}
 }

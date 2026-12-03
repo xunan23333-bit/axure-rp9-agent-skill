@@ -61,6 +61,15 @@ const {chromium}=require('playwright');
    const landed=await pos();
    assert.equal(landed.x,initial.x+(valid?160:0));
   }
+  for(const [end,bound] of [[-120,32],[390,220]]) {
+   await label('重置对象').click();
+   const initial=await pos();
+   await page.mouse.move(initial.x+20,initial.y+18);
+   await page.mouse.down();
+   await page.mouse.move(end,initial.y+18,{steps:15});
+   assert.equal((await pos()).x,initial.x+bound-32);
+   await page.mouse.up();
+  }
   console.log('Passed native RP9: 2-page link, embedded image, native fields and selectors, text inputs, visibility, timed panels, left/right swipe, wait, horizontal movement, snap/reject and reset.');
  } finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
