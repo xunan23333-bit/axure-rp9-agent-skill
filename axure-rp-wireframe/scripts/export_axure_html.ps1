@@ -1,23 +1,20 @@
 param(
-    [Parameter(Mandatory)][string]$AxureDir,
+    [string]$AxureDir,
     [Parameter(Mandatory)][string]$RpPath,
     [Parameter(Mandatory)][string]$OutDir
 )
 $ErrorActionPreference = 'Stop'
-$axure = (Resolve-Path -LiteralPath $AxureDir).Path
+$envInfo = & (Join-Path $PSScriptRoot 'doctor.ps1') -AxureDir $AxureDir
+if (!$envInfo.Ready) { throw (($envInfo.Issues + $envInfo.Notes) -join ' ') }
+$axure = $envInfo.AxureDir
 $rp = (Resolve-Path -LiteralPath $RpPath).Path
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
-$version = (Get-Item -LiteralPath (Join-Path $axure 'AxureRP9.exe')).VersionInfo
-$build = '{0}.{1}.{2}.{3}' -f $version.FileMajorPart,$version.FileMinorPart,$version.FileBuildPart,$version.FilePrivatePart
-if ($build -ne '9.0.0.3665') {
-    throw "This helper supports Axure RP 9.0.0.3665. Detected $build. Export from the matching Axure editor."
-}
+if (!(Test-Path -LiteralPath $rp -PathType Leaf) -or [IO.Path]::GetExtension($rp) -ine '.rp') { throw 'Expected an existing .rp file.' }
+if (Test-Path -LiteralPath $out -PathType Leaf) { throw 'Expected a directory for HTML.' }
 if ((Test-Path -LiteralPath $out) -and (Get-ChildItem -LiteralPath $out -Force | Select-Object -First 1)) {
     throw 'Choose a new or empty output directory.'
 }
-$compiler = Join-Path $env:windir 'Microsoft.NET/Framework/v4.0.30319/csc.exe'
-if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) { throw 'The x86 .NET Framework C# compiler is unavailable.' }
-
+$compiler = $envInfo.Compiler
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $work = Join-Path $temp ('axure-rp-export-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
@@ -28,7 +25,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ExportAxureHtml.cs') -Destination (Join-Path $work 'ExportAxureHtml.cs')
     Push-Location -LiteralPath $work
     try {
-        & $compiler /nologo /platform:x86 /out:ExportAxureHtml.exe /r:System.Windows.Forms.dll @(
+        & $compiler /nologo /codepage:65001 /platform:x86 /out:ExportAxureHtml.exe /r:System.Windows.Forms.dll @(
             $references | ForEach-Object { '/r:' + (Join-Path $axure "$_.dll") }
         ) ExportAxureHtml.cs
         if ($LASTEXITCODE -ne 0) { throw "Compilation failed ($LASTEXITCODE)." }

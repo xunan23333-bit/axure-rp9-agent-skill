@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$SpecPath)
+param([Parameter(Mandatory)][string]$SpecPath, [switch]$IncludeProject)
 $ErrorActionPreference = 'Stop'
 $file = Get-Item -LiteralPath $SpecPath
 try {
@@ -22,8 +22,10 @@ if ($language -and $language.Value -ceq 'rp/1' -and $native.Count -eq 0 -and $ze
 } else {
     throw 'Unknown or mixed specification. Native pages use widgets; zee-rp requires language "rp/1" and page root. Do not mix these formats.'
 }
-[pscustomobject]@{
+$result = [pscustomobject]@{
     Format = $format
     PageCount = $spec.pages.Count
     Entrypoint = $entrypoint
 }
+if ($IncludeProject) { $result | Add-Member -NotePropertyName Project -NotePropertyValue $spec }
+$result

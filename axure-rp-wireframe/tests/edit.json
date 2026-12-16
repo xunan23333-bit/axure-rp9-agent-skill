@@ -1,0 +1,488 @@
+{
+  "title": "Selection",
+  "fontName": "Arial",
+  "pages": [
+    {
+      "id": "edit",
+      "name": "Edit",
+      "width": 360,
+      "height": 410,
+      "widgets": [
+        {
+          "id": "rows",
+          "name": "rows",
+          "x": 12,
+          "y": 10,
+          "width": 328,
+          "height": 40,
+          "type": "repeater",
+          "columns": [
+            "Code",
+            "Title"
+          ],
+          "rows": [
+            [
+              "A",
+              "Amber"
+            ],
+            [
+              "B",
+              "Blue"
+            ]
+          ],
+          "widgets": [
+            {
+              "id": "key",
+              "name": "key",
+              "x": 0,
+              "y": 0,
+              "width": 60,
+              "height": 36,
+              "type": "shape",
+              "fill": "#E0F1ED",
+              "center": true
+            },
+            {
+              "id": "label",
+              "name": "label",
+              "x": 62,
+              "y": 0,
+              "width": 100,
+              "height": 36,
+              "type": "shape",
+              "fill": "#E0F1ED",
+              "center": true
+            },
+            {
+              "id": "change",
+              "name": "change",
+              "x": 164,
+              "y": 0,
+              "width": 78,
+              "height": 36,
+              "type": "shape",
+              "text": "Edit",
+              "events": [
+                {
+                  "eventType": "click",
+                  "cases": [
+                    {
+                      "actions": [
+                        {
+                          "type": "update",
+                          "target": "rows",
+                          "cells": [
+                            null,
+                            "Updated"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "fill": "#E0F1ED",
+              "center": true
+            },
+            {
+              "id": "remove",
+              "name": "remove",
+              "x": 245,
+              "y": 0,
+              "width": 76,
+              "height": 36,
+              "type": "shape",
+              "text": "Remove",
+              "events": [
+                {
+                  "eventType": "click",
+                  "cases": [
+                    {
+                      "actions": [
+                        {
+                          "type": "delete",
+                          "target": "rows"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "fill": "#E0F1ED",
+              "center": true
+            }
+          ],
+          "events": [
+            {
+              "eventType": "item",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "setText",
+                      "target": "key",
+                      "value": "[[Item.Code]]"
+                    },
+                    {
+                      "type": "setText",
+                      "target": "label",
+                      "value": "[[Item.Title]]"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "Append",
+          "name": "Append",
+          "x": 12,
+          "y": 144,
+          "width": 80,
+          "height": 38,
+          "type": "shape",
+          "text": "Append",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "add",
+                      "target": "rows",
+                      "cells": [
+                        "C",
+                        "Coral"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "EditA",
+          "name": "EditA",
+          "x": 96,
+          "y": 144,
+          "width": 80,
+          "height": 38,
+          "type": "shape",
+          "text": "Edit A",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "update",
+                      "target": "rows",
+                      "value": "[[Item.Code == 'A']]",
+                      "cells": [
+                        null,
+                        "Changed"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "DropC",
+          "name": "DropC",
+          "x": 180,
+          "y": 144,
+          "width": 80,
+          "height": 38,
+          "type": "shape",
+          "text": "Drop C",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "delete",
+                      "target": "rows",
+                      "value": "[[Item.Code == 'C']]"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "Open",
+          "name": "Open",
+          "x": 264,
+          "y": 144,
+          "width": 80,
+          "height": 38,
+          "type": "shape",
+          "text": "Open",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "show",
+                      "target": "dialog",
+                      "lightbox": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "flag",
+          "name": "flag",
+          "x": 12,
+          "y": 196,
+          "width": 66,
+          "height": 35,
+          "type": "checkbox",
+          "text": "Flag"
+        },
+        {
+          "id": "mark",
+          "name": "mark",
+          "x": 90,
+          "y": 196,
+          "width": 72,
+          "height": 36,
+          "type": "shape",
+          "text": "On",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "check",
+                      "target": "flag"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "clear",
+          "name": "clear",
+          "x": 170,
+          "y": 196,
+          "width": 78,
+          "height": 36,
+          "type": "shape",
+          "text": "Off",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "uncheck",
+                      "target": "flag"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "reset",
+          "name": "reset",
+          "x": 256,
+          "y": 196,
+          "width": 82,
+          "height": 36,
+          "type": "shape",
+          "text": "Reset",
+          "events": [
+            {
+              "eventType": "click",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "moveTo",
+                      "target": "chip",
+                      "x": 204,
+                      "yExpr": "[[240+20]]",
+                      "animate": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fill": "#E0F1ED",
+          "center": true
+        },
+        {
+          "id": "viewport",
+          "name": "viewport",
+          "x": 12,
+          "y": 250,
+          "width": 165,
+          "height": 120,
+          "type": "panel",
+          "states": [
+            {
+              "id": "base",
+              "name": "Base",
+              "widgets": [
+                {
+                  "id": "top",
+                  "name": "top",
+                  "x": 0,
+                  "y": 0,
+                  "width": 130,
+                  "height": 36,
+                  "type": "shape",
+                  "text": "Top",
+                  "fill": "#E0F1ED",
+                  "center": true
+                },
+                {
+                  "id": "bottom",
+                  "name": "bottom",
+                  "x": 0,
+                  "y": 300,
+                  "width": 130,
+                  "height": 36,
+                  "type": "shape",
+                  "text": "Bottom",
+                  "fill": "#E0F1ED",
+                  "center": true
+                }
+              ]
+            }
+          ],
+          "scrollY": true
+        },
+        {
+          "id": "chip",
+          "name": "chip",
+          "x": 204,
+          "y": 260,
+          "width": 64,
+          "height": 40,
+          "type": "panel",
+          "states": [
+            {
+              "id": "base",
+              "name": "Base",
+              "widgets": [
+                {
+                  "id": "handle",
+                  "name": "handle",
+                  "x": 0,
+                  "y": 0,
+                  "width": 64,
+                  "height": 40,
+                  "type": "shape",
+                  "text": "Drag",
+                  "fill": "#E0F1ED",
+                  "center": true
+                }
+              ]
+            }
+          ],
+          "events": [
+            {
+              "eventType": "drag",
+              "cases": [
+                {
+                  "actions": [
+                    {
+                      "type": "moveXY",
+                      "target": "chip",
+                      "minX": 190,
+                      "maxX": 280,
+                      "minY": 250,
+                      "maxY": 338
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dialog",
+          "name": "dialog",
+          "x": 55,
+          "y": 100,
+          "width": 230,
+          "height": 88,
+          "type": "panel",
+          "states": [
+            {
+              "id": "base",
+              "name": "Base",
+              "widgets": [
+                {
+                  "id": "close",
+                  "name": "close",
+                  "x": 0,
+                  "y": 0,
+                  "width": 230,
+                  "height": 88,
+                  "type": "shape",
+                  "text": "Close",
+                  "events": [
+                    {
+                      "eventType": "click",
+                      "cases": [
+                        {
+                          "actions": [
+                            {
+                              "type": "hide",
+                              "target": "dialog"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "fill": "#E0F1ED",
+                  "center": true
+                }
+              ]
+            }
+          ],
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}

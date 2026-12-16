@@ -1,0 +1,4 @@
+interface:
+  display_name: "Axure RP 9"
+  short_description: "Build editable RP9 prototypes and verify interactions"
+  default_prompt: "Use $axure-rp-wireframe to create an editable Axure RP 9 prototype from my requirements and test the exported interactions."

@@ -1,29 +1,26 @@
 # Axure RP9 Agent Skill
 
-让能执行 PowerShell 的 Agent 根据 JSON 生成可编辑的 Axure RP 9 项目。支持页面层级、原生形状与图片、表单、动态面板、页面跳转、显隐、计时、滑动、水平拖动、全局变量、条件分支和原生中继器。可从已保存的 RP 导出 HTML 进行复测。
+Generate editable Axure RP 9 files from JSON and verify the exported interactions. Native builds require Windows and **Axure RP 9.0.0.3665**. PowerShell 7 can check project structure on other hosts. The package contains source and test fixtures only.
 
-## 安装
+让Agent把需求或草图整理成JSON，生成可编辑的RP9文件，重新读取并检查页面、元件、面板状态和中继器数据。可另行导出HTML验证交互。支持原生表单、条件、定时轮播、纵向滚动、双轴拖动、弹窗及中继器筛选、分页、增删改。母版、自适应视图和排序等功能可在编辑器补齐。
 
-将 `axure-rp-wireframe` 文件夹复制到 Codex 的 `%USERPROFILE%\.agents\skills`，或当前 Agent 所用的技能目录。启用技能后，按 `SKILL.md` 使用。
+## Install / 安装
 
-## 依赖与使用
+从[发布页](https://github.com/xunan23333-bit/axure-rp9-agent-skill/releases)下载技能ZIP，或直接使用仓库内的 `axure-rp-wireframe` 文件夹。将该目录放在Agent的技能目录下，例如用户目录下的 `.agents/skills/axure-rp-wireframe/SKILL.md`。也可在项目中显式引用这个文件。无需RP模板。构建和导出读取本机安装的Axure及x86 .NET Framework，不改写已有RP。
 
-原生生成和导出使用 Windows、本机 Axure RP **9.0.0.3665** 和 x86 .NET Framework C# 编译器。项目内提供源码，依赖从本机 Axure 安装读取。其他版本可按技能文档在匹配的编辑器中操作。生成一个新文件不需要准备 RP 模板。
+## Quick start / 首次运行
+
+从仓库根目录或解压后的上一级目录运行。自定义安装位置可传 `-AxureDir` 或设置环境变量 `AXURE_RP9_DIR`。默认自动发现。查看 `Ready` 和 `Issues` 后再生成。
 
 ```powershell
-& .\axure-rp-wireframe\scripts\build_axure_rp.ps1 -AxureDir "<Axure安装目录>" -SpecPath ".\spec.json" -OutRp ".\prototype.rp" -PreviewDir ".\preview"
+$skill = "./axure-rp-wireframe"
+& "$skill/scripts/doctor.ps1" -Json
+& "$skill/scripts/selftest.ps1" -CheckOnly
+& "$skill/scripts/build_axure_rp.ps1" -SpecPath "$skill/tests/edit.json" -OutRp ./out/list.rp -PreviewDir ./out/html
 ```
 
-- [技能入口](axure-rp-wireframe/SKILL.md)
-- [JSON 规格](axure-rp-wireframe/references/spec.md)
-- [已有 zee-rp 规格的兼容路线](axure-rp-wireframe/references/zee-rp.md)
-- [基础能力与实现路径](axure-rp-wireframe/references/capabilities.md)
-- [验收与排查](axure-rp-wireframe/references/verification.md)
+有Node、Playwright及浏览器时，可运行 `& "$skill/scripts/selftest.ps1" -OutDir ./out/full -Browser` 测试全部样例。每次指定新输出目录。仓库CI只运行无Axure的结构检查。浏览器和RP生成需要在具备相应依赖的机器上验证。
 
-中继器支持数据列、模板绑定、筛选和分页。母版、自适应视图和高级中继器操作可按对应指南在编辑器中补齐。生成器不修改已有 RP。它会在发布新文件前复开并检查页面、元件和面板状态。
-
-## 本地冒烟测试
-
-`tests/smoke.spec.json` 是独立的控件测试规格。运行生成器将它输出到新文件和新 HTML 目录。在可加载 Playwright 的 Node.js 环境中运行 `node tests/smoke.cjs <HTML目录>`。可设置 `AXURE_TEST_BROWSER` 指定已安装的 Chromium 或 Edge。测试检查原生表单、页面跳转、计时、滑动、显隐、拖动和回位。
-
-中继器示例使用 `axure-rp-wireframe/tests/repeater.json` 生成，再运行 `node axure-rp-wireframe/tests/repeater.cjs <HTML目录>` 检查模板绑定、筛选、清除条件和分页。
+- [Agent入口](axure-rp-wireframe/SKILL.md) · [安装排查和测试范围](axure-rp-wireframe/references/portability.md)
+- [JSON规格](axure-rp-wireframe/references/spec.md) · [变量与表达式](axure-rp-wireframe/references/expressions.md) · [已有zee-rp规格](axure-rp-wireframe/references/zee-rp.md)
+- [能力边界](axure-rp-wireframe/references/capabilities.md) · [交互验收](axure-rp-wireframe/references/verification.md)

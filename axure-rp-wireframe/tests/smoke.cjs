@@ -1,11 +1,15 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
-const {chromium}=require('playwright');
+const {chromium}=require(process.env.AXURE_TEST_PLAYWRIGHT || 'playwright');
 (async()=>{
  const browser=await chromium.launch(process.env.AXURE_TEST_BROWSER ? {executablePath:process.env.AXURE_TEST_BROWSER} : {});
  try{
   const page=await browser.newPage({viewport:{width:420,height:400}});
+  const errors=[];
+  page.setDefaultTimeout(5000);
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route(/^https?:/, route=>route.abort());
   const label=(name)=>page.locator('[data-label="'+name+'"]');
   assert(process.argv[2], 'Pass the generated HTML directory.');
   const view=path.resolve(process.argv[2]);
@@ -70,6 +74,7 @@ const {chromium}=require('playwright');
    assert.equal((await pos()).x,initial.x+bound-32);
    await page.mouse.up();
   }
+  assert.deepEqual(errors,[]);
   console.log('Passed native RP9: 2-page link, embedded image, native fields and selectors, text inputs, visibility, timed panels, left/right swipe, wait, horizontal movement, snap/reject and reset.');
  } finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

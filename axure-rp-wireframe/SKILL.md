@@ -1,31 +1,30 @@
 ---
 name: axure-rp-wireframe
-description: 当需要从需求文字、界面草图或设计规格自动生成可编辑的 Axure RP 9 文件，或验证 RP9 原型的页面、控件及交互时使用。
+description: Generate editable Axure RP 9 (.rp) prototypes from requirements, sketches or JSON, export HTML and test interactions. 用于生成、导出和验收Axure RP9原型。
 ---
 
-# 自动生成 Axure RP9 原型
+# Axure RP 9
 
-最终交付物是目标版本可编辑的 `.rp`。此技能提供 Windows 原生生成器，在已安装的 Axure RP 9.0.0.3665 上从 JSON 创建新项目、保存并重新读取，无须已有 RP 或可选生成器。处理已有 RP 时在副本上局部修改。
+Use the user's language for UI, widget names and handoff. Keep IDs stable and separate from display text. Honor the requested build, palette, fidelity and device size.
 
-## 先确认规格格式
+## Choose a route
 
-收到已有 JSON 时，先运行 `scripts/inspect_spec.ps1 -SpecPath <路径>`。`native` 走本技能生成器。`zee-rp` 走 [zee-rp 兼容路线](references/zee-rp.md)，其中的布局、仿真规则只对该路线有效。新项目且无已有规格时使用本技能的原生格式。
+- **New project** — use the native JSON [schema](references/spec.md). Start from the smallest relevant fixture in `tests/`. Prefer a short generator for repeated elements.
+- **Existing JSON** — run `scripts/inspect_spec.ps1 -SpecPath <file>`. Keep [zee-rp](references/zee-rp.md) separate from native JSON.
+- **Existing RP** — preserve edits. Export with `scripts/export_axure_html.ps1 -RpPath <file> -OutDir <fresh-folder>`. Use the matching editor on a copy for direct changes. The builder creates new projects.
+- **New host** — run `scripts/doctor.ps1 -Json` and inspect `Ready`. Native generation needs Windows, local Axure **9.0.0.3665**, x86 .NET Framework and a writable temp folder supporting junctions. Supply `-AxureDir` or `AXURE_RP9_DIR` if discovery misses it. Never upgrade Axure to run this skill. With only PowerShell 7 available, check and hand off the portable spec and assets, marking the RP build pending.
 
-## Agent 工作流程
+## Build and verify
 
-1. 从任务提取页面、页间关系、使用场景、控件和状态。把要求整理为「事件 → 条件 → 动作 → 结果」。从 [基础能力与实现路径](references/capabilities.md) 判断每项应如何制作，先识别任务是否要求原生表单、中继器、母版或自适应视图。
-2. 从需求和给定参考中确认目标设备、画布尺寸、保真度、配色限制和安装的 Axure 构建。若要求黑白或灰阶，先锁定色板，再为普通、选中、禁用和错误状态设计可区分的样式。为页面、状态和可复用区域使用简短的语义名，规格 ID 单独保存。明确坐标和层级，准备必要的图像素材。
-3. 需要写回文本、变量或条件分支时，按 [原生变量和表达式](references/expressions.md) 建模。按 [JSON 规格](references/spec.md) 生成规格文件，用 PowerShell 运行：
+1. Map each key action to the affected record, guard, visible result and return path. Keep secondary data illustrative where allowed. Read [capabilities](references/capabilities.md) for editor-only features and [expressions](references/expressions.md) for variables and conditions.
+2. Bundle images beside the UTF-8 spec using relative paths. Use local panel coordinates. For gestures or complex data edits, prove one small interaction before scaling up.
+3. Resolve `$skill` to the folder containing this file. Run from the project folder with fresh outputs. Use `-Portable` for transferable projects. Omit it for intentionally external local assets.
 
-   ```powershell
-   & "<技能目录>\scripts\build_axure_rp.ps1" -AxureDir "<Axure安装目录>" -SpecPath "<spec.json>" -OutRp "<新文件.rp>" -PreviewDir "<新HTML目录>"
-   ```
+```powershell
+& "$skill/scripts/check_spec.ps1" -SpecPath ./spec.json -Portable
+& "$skill/scripts/build_axure_rp.ps1" -SpecPath ./spec.json -OutRp ./out/design.rp -PreviewDir ./out/html
+```
 
-   工具只支持已验证的 RP 9.0.0.3665。其他 RP9 构建用匹配的 Axure 编辑器或单独验证过的生成器。需要当前 JSON 未覆盖的原生能力时，用编辑器补齐，再从最终 RP 生成 HTML 验收。
-4. 按 [验收指南](references/verification.md) 打开和测试。检查进入路径、交互对象、失败和边界场景。若页面或交互已经被用户修改，保留其改动。交付 RP，另按需附规格、素材或 HTML。
+4. Stop on errors. The builder reopens the RP and checks its structure. Exercise the exported pages separately using [verification](references/verification.md). Test two different records in one session, invalid input, back navigation and repeat submission when applicable. Separate observed behavior, seeded states and untested paths in the handoff. Fix the source and regenerate after changes.
 
-## 实现原则
-
-- 页面和面板状态都有各自的坐标原点。元件顺序决定覆盖关系，点击或拖动区域上方避免无交互的大面积覆盖层。
-- 优先原生控件和动态面板。固定表格可以用可编辑元件排版。需要数据列、筛选或分页时，用 [JSON 规格的原生中继器](references/spec.md#中继器)。需要排序、修改行或复杂项目交互时用编辑器补齐。
-- 定时和手势以最终 RP 导出的浏览器行为验收。准确检查持久化的状态子元件、发布的实际事件和目标路径。
+For installation diagnostics use `scripts/selftest.ps1 -CheckOnly`, then `scripts/selftest.ps1 -OutDir <new-folder>`. Add `-Browser` for Node and Playwright assertions. See [portable setup](references/portability.md) for dependency overrides and test coverage.
