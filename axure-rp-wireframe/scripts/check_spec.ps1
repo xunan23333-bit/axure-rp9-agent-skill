@@ -21,10 +21,30 @@ foreach ($p in $project.pages) {
 }
 function Read-WidgetTree($items, $scope, $rowId) {
     $names = [Collections.Generic.HashSet[string]]::new()
+    $lastGroup = $null
+    $groupCounts = [Collections.Generic.Dictionary[string,int]]::new()
+    foreach ($member in $items) {
+        $key = $member.groupName
+        if ($null -ne $key) {
+            if ([string]::IsNullOrWhiteSpace($key) -or $rowId) { $problems.Add("$scope invalid group name or repeater group") }
+            if ($groupCounts.ContainsKey($key)) {
+                if ($key -cne $lastGroup) { $problems.Add("$scope noncontiguous group: $key") }
+                $groupCounts[$key]++
+            } else {
+                $groupCounts[$key] = 1
+                [void]$names.Add($key)
+            }
+        }
+        $lastGroup = $key
+    }
+    foreach ($groupName in $groupCounts.Keys) {
+        if ($groupCounts[$groupName] -lt 2) { $problems.Add("$scope group requires two members: $groupName") }
+    }
     foreach ($item in $items) {
         $where = "$scope/$($item.id)"
         if (!$item.id -or !$ids.Add($item.id)) { $problems.Add("$where missing or duplicate widget id") }
         if (!$item.name -or !$names.Add($item.name)) { $problems.Add("$where missing or duplicate widget name") }
+        if ($null -ne $item.rotation -and ([string]$item.rotation -notmatch '^-?\d+$' -or [double]$item.rotation -lt -360 -or [double]$item.rotation -gt 360)) { $problems.Add("$where rotation must be an integer from -360 to 360") }
         if ($item.width -le 0 -or $item.height -le 0) { $problems.Add("$where requires positive dimensions") }
         if ($item.type -cnotin 'text','shape','image','input','textarea','droplist','listbox','checkbox','radio','panel','repeater') { $problems.Add("$where unsupported widget type: $($item.type)") }
         if ($item.type -eq 'image') {
@@ -73,6 +93,18 @@ foreach ($p in $project.pages) {
             foreach ($case in $event.cases) {
                 foreach ($a in $case.actions) {
                     $at = "$($source.At)/$($event.eventType)/$($a.type)"
+                    if ($a.type -ceq "resize") {
+                        if ($a.width -le 0 -or $a.height -le 0 -or [int]$a.durationMs -lt 0 -or [int]$a.durationMs -gt 10000 -or $a.transition -or ($a.easing -and $a.easing -cnotin "Swing","Linear","EaseOutBounce","EaseOutElastic")) { $problems.Add("$at invalid resize") }
+                        if (!$ids.Contains([string]$a.target)) { $problems.Add("$at unknown resize target") }
+                        continue
+                    }
+                    if ($null -ne $a.transition -or $null -ne $a.durationMs) {
+                        if ($a.transition -cnotin "Fade","SlideLeft","SlideRight","SlideUp","SlideDown" -or $a.type -cnotin "setState","show","hide","toggle" -or $a.state -eq "stop") { $problems.Add("$at unsupported transition") }
+                        if ([string]$a.durationMs -notmatch "^[1-9][0-9]{0,4}$" -or [int]$a.durationMs -gt 10000 -or ($a.repeatMs -and [int]$a.repeatMs -le [int]$a.durationMs)) { $problems.Add("$at invalid animation timing") }
+                    }
+                    foreach ($axis in @("xExpr","yExpr")) {
+                        if ($null -ne $a.$axis -and ($a.type -cne "moveTo" -or [string]::IsNullOrWhiteSpace($a.$axis))) { $problems.Add("$at invalid $axis") }
+                    }
                     if ($a.type -cnotin 'link','show','hide','toggle','wait','setText','setOption','setVariable','enable','disable','fireClick','moveX','moveXY','moveTo','setState','repeaterFilter','removeRepeaterFilter','repeaterPage','check','uncheck','add','update','delete') { $problems.Add("$at unsupported action") }
                     if ($a.type -ceq 'wait') { continue }
                     $targets = $ids
@@ -89,5 +121,5 @@ foreach ($p in $project.pages) {
         }
     }
 }
-if ($problems.Count) { throw ($problems -join [Environment]::NewLine) }
+if ($problems.Count) { throw ("$($problems.Count) validation issues (first 10)" + [Environment]::NewLine + (($problems | Select-Object -First 10) -join [Environment]::NewLine)) }
 [pscustomobject]@{Format='native'; Pages=$pageIds.Count; Widgets=$count; Assets=$assets.Count; PortableCheck=[bool]$Portable}

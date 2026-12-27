@@ -1,0 +1,39 @@
+{
+  "url": "motion.html",
+  "defaults": {
+    "groups": {
+      "card": "#card",
+      "next": "#next",
+      "back": "#back",
+      "help": "#help",
+      "hint": "#hint"
+    }
+  },
+  "pages": [
+    {
+      "id": "demo",
+      "name": "Demo",
+      "width": 360,
+      "height": 400,
+      "steps": [
+        {
+          "hover": "#help"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "width": 360,
+      "height": 400,
+      "steps": [
+        {
+          "click": "#next"
+        },
+        {
+          "hover": "#help"
+        }
+      ]
+    }
+  ]
+}

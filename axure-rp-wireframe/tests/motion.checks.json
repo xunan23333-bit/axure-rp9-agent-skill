@@ -1,0 +1,66 @@
+{
+  "demo": [
+    {
+      "click": [
+        60,
+        180
+      ],
+      "text": "Second",
+      "wait": 600,
+      "motion": {
+        "selector": "[data-label=\"second\"]",
+        "property": "opacity",
+        "from": 0,
+        "to": 1
+      }
+    },
+    {
+      "click": [
+        171,
+        180
+      ],
+      "text": "First",
+      "wait": 650,
+      "motion": {
+        "selector": "[data-label=\"first\"]",
+        "property": "left",
+        "from": -288,
+        "to": 24,
+        "tolerance": 2
+      }
+    },
+    {
+      "hover": [
+        280,
+        175
+      ],
+      "text": "Information",
+      "wait": 600,
+      "motion": {
+        "selector": "[data-label=\"hint\"]",
+        "property": "opacity",
+        "from": 0,
+        "to": 1
+      }
+    },
+    {
+      "hover": [
+        100,
+        375
+      ],
+      "hidden": "[data-label=\"hint\"]",
+      "wait": 560
+    },
+    {
+      "click": [
+        60,
+        172
+      ],
+      "repeat": 3,
+      "interval": 50,
+      "wait": 800,
+      "text": "Second",
+      "hidden": "[data-label=\"first\"]"
+    }
+  ]
+}

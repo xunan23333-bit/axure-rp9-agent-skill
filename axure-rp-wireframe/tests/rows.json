@@ -1,0 +1,18 @@
+{
+  "url": "rows.html",
+  "pages": [
+    {
+      "id": "list",
+      "name": "List",
+      "width": 360,
+      "height": 400,
+      "groups": {
+        "one": "article:nth-child(1)",
+        "two": "article:nth-child(2)",
+        "three": "article:nth-child(3)",
+        "four": "article:nth-child(4)",
+        "status": "output"
+      }
+    }
+  ]
+}

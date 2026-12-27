@@ -1,0 +1,62 @@
+{
+  "pages": {
+    "demo": {
+      "panels": {
+        "card": {
+          "states": {
+            "first": "demo",
+            "second": "other"
+          }
+        },
+        "hint": {
+          "hidden": true,
+          "states": {
+            "info": "demo"
+          }
+        }
+      },
+      "on": {
+        "next": {
+          "click": [
+            {
+              "type": "setState",
+              "target": "card",
+              "state": "second",
+              "transition": "Fade",
+              "durationMs": 360
+            }
+          ]
+        },
+        "back": {
+          "click": [
+            {
+              "type": "setState",
+              "target": "card",
+              "state": "first",
+              "transition": "SlideRight",
+              "durationMs": 360
+            }
+          ]
+        },
+        "help": {
+          "mouseEnter": [
+            {
+              "type": "show",
+              "target": "hint",
+              "transition": "Fade",
+              "durationMs": 300
+            }
+          ],
+          "mouseLeave": [
+            {
+              "type": "hide",
+              "target": "hint",
+              "transition": "Fade",
+              "durationMs": 300
+            }
+          ]
+        }
+      }
+    }
+  }
+}

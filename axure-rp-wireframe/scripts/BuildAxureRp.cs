@@ -19,6 +19,11 @@ using IVariable = Axure.StringFunctionsParser.IVariable;
 using ErrorSTO = Axure.StringFunctionsParser.ErrorSTO;
 
 class BuildAxureRp {
+ sealed class QuietExportServices : Axure.Platform.Win32.WxPlatformServices {
+  public override void OpenPrototype(string url, Axure.Platform.Browser browser) {
+   Console.WriteLine("Skipped automatic browser launch (local HTML export).");
+  }
+ }
  static string Ax;
  static Dictionary<string,zg> Variables;
  static string DefaultFont;
@@ -116,13 +121,22 @@ class BuildAxureRp {
  static aan PathFor(ra o,kr target) {
   return new aan(o,new List<Guid>(),new List<Guid>(),Id(target));
  }
- static IxAction State(ki source,DynamicPanel panel,SetStateType type,int repeatMs=0,yf specific=null,bool loop=true,bool skipFirst=true) {
+ static IxAction State(ki source,DynamicPanel panel,SetStateType type,int repeatMs=0,yf specific=null,bool loop=true,bool skipFirst=true,ActionSpec effect=null) {
   var owner=Owner(source);
   var action=new IxSetPanelStateAction(owner,Durations);
   var path=PathFor(owner,panel);
   action.AddPath(path);
   if(specific!=null) action.SetPanelPathToDiagramAssociation(path,(Guid)Call(specific.State,typeof(ra),"i",typeof(Guid),new Type[0]));
   else action.SetPanelPathToStateType(path,type);
+  if(effect!=null && effect.transition!=null) {
+   var mode=(FadeEasingType)Enum.Parse(typeof(FadeEasingType),effect.transition);
+   action.SetEnterEasing(path,mode);
+   action.SetExitEasing(path,mode);
+   action.SetEnterDuration(path,effect.durationMs);
+   action.SetExitDuration(path,effect.durationMs);
+   action.SetEnterAnimation(path,AnimationEasing.Swing);
+   action.SetExitAnimation(path,AnimationEasing.Swing);
+  }
   if(type==SetStateType.Next || type==SetStateType.Previous) action.SetLoop(path,loop);
   if(repeatMs>0) { action.SetRepeat(path,true); action.SetRepeatInterval(path,repeatMs); action.SetRepeatSkipFirst(path,skipFirst); }
   return action;
@@ -131,7 +145,7 @@ class BuildAxureRp {
   var owner=Owner(source);
   return new IxLinkWindowAction(owner) {Target=new IxTarget(owner){TargetPagePackageId=(Guid)Call(target,typeof(ra),"i",typeof(Guid),new Type[0])}};
  }
- static IxAction Move(ki source,DynamicPanel panel,MoveBehavior behavior,int x=0,int y=0,bool animate=false,int? minX=null,int? maxX=null,int? minY=null,int? maxY=null,StringLiteral positionY=null) {
+ static IxAction Move(ki source,DynamicPanel panel,MoveBehavior behavior,int x=0,int y=0,bool animate=false,int? minX=null,int? maxX=null,int? minY=null,int? maxY=null,StringLiteral positionY=null,StringLiteral positionX=null) {
   var owner=Owner(source);
   var action=new IxMoveWidgetAction(owner,Durations){IxMap=((kr)source).IxMap};
   var path=PathFor(owner,panel);
@@ -154,7 +168,8 @@ class BuildAxureRp {
    action.SetBoundaryCondition(path,limits);
   }
   if(behavior==MoveBehavior.Location) {
-   action.SetXValue(path,x.ToString(CultureInfo.InvariantCulture),new fq());
+   if(positionX==null) action.SetXValue(path,x.ToString(CultureInfo.InvariantCulture),new fq());
+   else action.SetXValue(path,positionX.RawValue,positionX.Scope);
    if(positionY==null) action.SetYValue(path,y.ToString(CultureInfo.InvariantCulture),new fq());
    else action.SetYValue(path,positionY.RawValue,positionY.Scope);
    if(animate) { action.SetDuration(path,160); action.SetEasing(path,AnimationEasing.Swing); }
@@ -170,7 +185,7 @@ class BuildAxureRp {
   System.Windows.Forms.Application.EnableVisualStyles();
   Axure.Platform.Win32.Direct2d.Dx.Init();
   AxPlatform.RegisterPlatformInformation(new Axure.Platform.Win32.W32PlatformInformation());
-  AxPlatform.RegisterPlatformServiceProvider(new Axure.Platform.Win32.WxPlatformServices());
+  AxPlatform.RegisterPlatformServiceProvider(new QuietExportServices());
   var app=AxPlatform.ApplicationFiles;
   app.GetType().GetProperty("StartupPath").GetSetMethod(true).Invoke(app,new object[]{Ax});
   app.Initialize();
@@ -182,6 +197,7 @@ class BuildAxureRp {
   var spec=serializer.Deserialize<ProjectSpec>(json);
   DefaultFont=String.IsNullOrWhiteSpace(spec.fontName)?"Microsoft YaHei":spec.fontName;
   Require(spec!=null && spec.pages!=null && spec.pages.Count>0,"Provide at least one page.");
+  if(args.Length>3 && args[3]=="--probe") { Probe(spec,args[2]); return; }
   var file=new ach();
   oj.a(file,(xt)1,spec.title??"Prototype");
   var root=(oj)Call(file,typeof(ach),"a",typeof(oj),new Type[0]);
@@ -294,10 +310,70 @@ class BuildAxureRp {
    CheckTree(document,found[i].ChildNodes,expected[i].id,pages,result);
   }
  }
+ static IEnumerable<Axure.DocumentAPI.Widgets.RPShape> Labels(IEnumerable<RPWidget> ws) {
+  foreach(var w in ws) {
+   if(ModelWidget(w) is Layer) foreach(var child in Labels(w.Widgets)) yield return child;
+   var s=w as Axure.DocumentAPI.Widgets.RPShape;
+   if(s!=null && !String.IsNullOrWhiteSpace(s.Text)) yield return s;
+   var panel=w as Axure.DocumentAPI.Widgets.RPDynamicPanel;
+   if(panel!=null) foreach(var state in panel.PanelStates)
+    foreach(var child in Labels(state.Widgets)) yield return child;
+  }
+ }
+ static void Probe(ProjectSpec spec,string path) {
+  var src=RPDocument.Load(path);
+  var pages=new Dictionary<string,RPDiagramPackage>(StringComparer.Ordinal);
+  CheckTree(src,src.Sitemap.RootNodes,null,spec.pages,pages);
+  var key="edit_"+Guid.NewGuid().ToString("N").Substring(0,8);
+  var changed=new List<string>();
+  int editedTables=0;
+  foreach(var p in spec.pages) {
+   var ws=pages[p.id].Diagram.Widgets;
+   CheckSaved(ws,p.widgets);
+   bool dataChanged=false;
+   foreach(var table in p.widgets.Where(w=>w.type=="repeater" && w.rows.Count>0)) {
+    var target=ws.SingleOrDefault(w=>w.Name==table.name);
+    if(target==null)continue;
+    var model=(Repeater)ModelWidget(target);
+    var value=key+"Data"+editedTables;
+    model.Data.a(0,0,new gd(value),false,false);
+    table.rows[0][0]=value;
+    dataChanged=true;
+    editedTables++;
+   }
+   var label=Labels(ws).FirstOrDefault();
+   if(label==null && !dataChanged) continue;
+   if(label!=null)label.Text=key+p.id;
+   typeof(RPDiagramPackage).GetMethod("Save",Flags).Invoke(pages[p.id],null);
+   if(label==null)continue;
+   changed.Add(p.id);
+   Console.WriteLine("Probe "+p.id+" "+label.Name);
+  }
+  Require(changed.Count>0 || editedTables>0,"No editable shape text or eligible data found.");
+  var file=Path.Combine(Environment.CurrentDirectory,Guid.NewGuid().ToString("N")+".rp");
+  RPDocument.Save(src,file);
+  var copy=RPDocument.Load(file);
+  pages.Clear();
+  CheckTree(copy,copy.Sitemap.RootNodes,null,spec.pages,pages);
+  foreach(var p in spec.pages)CheckSaved(pages[p.id].Diagram.Widgets,p.widgets);
+  if(editedTables>0)Console.WriteLine("Edited and reopened first cell of "+editedTables+" top-level repeaters.");
+  foreach(var id in changed)
+   Require(Labels(pages[id].Diagram.Widgets).Any(s=>s.Text==key+id),"Text did not persist: "+id);
+  Console.WriteLine("Edited, saved and reopened shape text on "+changed.Count+" of "+spec.pages.Count+" pages.");
+ }
+ static kr ModelWidget(RPWidget w) {
+  return (kr)typeof(RPWidget).GetProperty("DiagramObject",Flags).GetValue(w,null);
+ }
  static void CheckSaved(IEnumerable<RPWidget> visible,List<WidgetSpec> specification) {
+  var entries=visible.ToList();
+  var members=entries.Where(w=>ModelWidget(w) is Layer).SelectMany(w=>w.Widgets).ToList();
   foreach(var wanted in specification??new List<WidgetSpec>()) {
-   var widget=visible.SingleOrDefault(item=>item.Name==wanted.name);
+   var widget=entries.SingleOrDefault(item=>item.Name==wanted.name)??members.SingleOrDefault(item=>item.Name==wanted.name);
    Require(widget!=null,"Missing saved widget: "+wanted.name);
+   if(wanted.groupName!=null) {
+    var parent=ModelWidget(widget).ParentLayer;
+    Require(parent!=null && parent.Name==wanted.groupName,"Group did not persist: "+wanted.name);
+   }
    if(wanted.type=="repeater") {
     var repeater=(Axure.DocumentAPI.Widgets.RPRepeater)widget;
     CheckSaved(repeater.BaseDiagram.Widgets,wanted.widgets);
@@ -388,7 +464,21 @@ class BuildAxureRp {
  static void AddWidgets(tk diagram,List<WidgetSpec> specs,string assets,Dictionary<string,kr> widgets,
   Dictionary<DynamicPanel,Dictionary<string,yf>> states,List<Tuple<g4,List<EventSpec>>> events) {
   var names=new HashSet<string>(StringComparer.Ordinal);
+  var completed=new HashSet<string>();
+  var members=new List<kr>();
+  string group=null;
+  Action finish=()=>{
+   if(group==null)return;
+   Require(members.Count>=2 && completed.Add(group) && names.Add(group),"Invalid, duplicate or noncontiguous group: "+group);
+   var layer=new Layer(Owner(diagram));
+   layer.Name=group;
+   diagram.DiagramObjects.Add(layer);
+   layer.Add(members.ToArray());
+   members.Clear();
+  };
   foreach(var w in specs??new List<WidgetSpec>()) {
+   if(w.groupName!=group) { finish(); group=w.groupName; }
+   if(group!=null)Require(!String.IsNullOrWhiteSpace(group) && !(diagram is x1),"Invalid group.");
    Require(w!=null && !String.IsNullOrWhiteSpace(w.id) && !String.IsNullOrWhiteSpace(w.name)
     && w.width>0 && w.height>0,"Each widget needs id, name, positive width and height.");
    Require(names.Add(w.name),"Duplicate widget name in a diagram: "+w.name);
@@ -445,6 +535,13 @@ class BuildAxureRp {
      ListObject list=w.type=="droplist"?(ListObject)new ComboBox(Owner(diagram)):new ListBox(Owner(diagram));
      Place(diagram,list,w.name,w.x,w.y,w.width,w.height);
      list.Options=w.options.Select((value,i)=>new ab5(Owner(diagram),value,i==w.selectedIndex)).ToList();
+
+     if(w.color!=null) Style(list,PName.FORE_GROUND_FILL,Fill(w.color));
+     if(w.fontName!=null) Style(list,PName.FONT_NAME,w.fontName);
+     if(w.radius>0) Style(list,PName.CORNER_RADIUS,(double)w.radius);
+     if(w.fill!=null) Style(list,PName.FILL,Fill(w.fill));
+     if(w.stroke!=null) Style(list,PName.BORDER_FILL,Fill(w.stroke));
+     if(w.fontSize>0) Style(list,PName.FONT_SIZE,w.fontSize*0.75);
      widget=list;
      break;
     case "checkbox":
@@ -487,14 +584,22 @@ class BuildAxureRp {
     default: throw new InvalidDataException("Unsupported widget type: "+w.type);
    }
    if(w.hidden) widget.PrototypeVisible=false;
+   if(w.rotation!=0) {
+    Require(Math.Abs(w.rotation)<=360,"Rotation outside +/-360: "+w.id);
+    Style(widget,PName.ROTATION,(double)w.rotation);
+   }
    if(w.disabled) widget.Disabled=true;
    widgets.Add(w.id,widget);
+   if(group!=null)members.Add(widget);
    events.Add(Tuple.Create((g4)widget,w.events));
   }
+  finish();
  }
  static void Bind(g4 source,List<EventSpec> spec,Dictionary<string,kr> widgets,
   Dictionary<DynamicPanel,Dictionary<string,yf>> states,Dictionary<string,yo> pages) {
   var types=new Dictionary<string,IxEventType> {
+   {"mouseEnter",IxEventType.OnMouseOver},{"mouseLeave",IxEventType.OnMouseOut},
+   {"mouseDown",IxEventType.OnMouseDown},{"mouseUp",IxEventType.OnMouseUp},
    {"item",IxEventType.OnItemLoad},{"load",IxEventType.OnLoad},{"click",IxEventType.OnClick},{"swipeLeft",IxEventType.OnSwipeLeft},
    {"swipeRight",IxEventType.OnSwipeRight},{"drag",IxEventType.OnDrag},{"dragEnd",IxEventType.OnDragDrop},
    {"textChanged",IxEventType.OnTextChange},{"selectionChanged",IxEventType.OnSelectionChange},
@@ -610,6 +715,29 @@ class BuildAxureRp {
  static IxAction Action(ki source,ActionSpec spec,Dictionary<string,kr> widgets,
   Dictionary<DynamicPanel,Dictionary<string,yf>> states,Dictionary<string,yo> pages) {
   if(spec.cells!=null) Require(spec.type=="add" || spec.type=="update","cells requires add or update.");
+  if(spec.xExpr!=null) Require(spec.type=="moveTo" && !String.IsNullOrWhiteSpace(spec.xExpr),"xExpr requires moveTo and a value.");
+  if(spec.type=="resize") {
+   Require(spec.transition==null && spec.width>0 && spec.height>0 && spec.durationMs>=0 && spec.durationMs<=10000,"Invalid resize.");
+   Require(new[]{"Swing","Linear","EaseOutBounce","EaseOutElastic"}.Contains(spec.easing??"Swing"),"Invalid resize easing.");
+   var owner=Owner(source);
+   var size=new IxSetWidgetSizeAction(owner,Durations){IxMap=InteractionMap((g4)source)};
+   var path=PathFor(owner,Lookup(widgets,spec.target,"resize target"));
+   size.AddPath(path);
+   size.SetAnchor(path,"center");
+   size.SetWidth(path,spec.width.ToString(CultureInfo.InvariantCulture),new fq());
+   size.SetHeight(path,spec.height.ToString(CultureInfo.InvariantCulture),new fq());
+   size.SetEasing(path,spec.durationMs==0?AnimationEasing.None:(AnimationEasing)Enum.Parse(typeof(AnimationEasing),spec.easing??"Swing"));
+   size.SetDuration(path,spec.durationMs);
+   return size;
+  }
+  Require(spec.easing==null && spec.width==0 && spec.height==0,"Width, height and easing require resize.");
+  if(spec.transition!=null || spec.durationMs!=0) {
+   Require(spec.durationMs>=1 && spec.durationMs<=10000,"Animation durationMs must be 1..10000.");
+   bool state=spec.type=="setState" && spec.state!="stop";
+   Require(state || spec.type=="show" || spec.type=="hide" || spec.type=="toggle","Unsupported transition action.");
+   Require(new[]{"Fade","SlideLeft","SlideRight","SlideUp","SlideDown"}.Contains(spec.transition),"Invalid transition.");
+   Require(spec.repeatMs==0 || spec.repeatMs>spec.durationMs,"Repeat must exceed duration.");
+  }
   if(spec.yExpr!=null) Require(spec.type=="moveTo" && !String.IsNullOrWhiteSpace(spec.yExpr),"yExpr requires moveTo and a value.");
   if(spec.lightbox) Require(spec.type=="show","lightbox requires show.");
   if(spec.type=="check" || spec.type=="uncheck"){
@@ -734,6 +862,12 @@ class BuildAxureRp {
    var path=PathFor(owner,Lookup(widgets,spec.target,"widget target"));
    fade.AddPath(path);
    fade.SetFadeAction(path,mode);
+   if(spec.transition!=null){
+    var trans=(FadeEasingType)Enum.Parse(typeof(FadeEasingType),spec.transition);
+    fade.SetEasing(path,trans); fade.SetEasingHide(path,trans);
+    fade.SetAnimationShow(path,AnimationEasing.Swing); fade.SetAnimationHide(path,AnimationEasing.Swing);
+    fade.SetDuration(path,spec.durationMs); fade.SetDurationHide(path,spec.durationMs);
+   }
    if(spec.lightbox) {
     fade.SetShowType(path,ShowType.Lightbox);
     fade.SetLightbox(path,AxColor.FromArgb(105,0,0,0));
@@ -751,16 +885,16 @@ class BuildAxureRp {
    Require(targetPanel!=null,"Movement needs a panel: "+spec.target);
    var behavior=spec.type=="moveX"?MoveBehavior.DragX:spec.type=="moveXY"?MoveBehavior.Drag:MoveBehavior.Location;
    var positionY=spec.yExpr==null?null:Value(Owner(source),spec.yExpr,spec.locals,widgets);
-   return Move(source,targetPanel,behavior,spec.x,spec.y,spec.animate,spec.minX,spec.maxX,spec.minY,spec.maxY,positionY);
+   return Move(source,targetPanel,behavior,spec.x,spec.y,spec.animate,spec.minX,spec.maxX,spec.minY,spec.maxY,positionY,spec.xExpr==null?null:Value(Owner(source),spec.xExpr,spec.locals,widgets));
   }
   Require(spec.type=="setState","Unknown action: "+spec.type);
   Require(spec.repeatMs>=0,"repeatMs must be nonnegative.");
   var panel=(DynamicPanel)Lookup(widgets,spec.target,"widget target");
   switch(spec.state) {
-   case "next": return State(source,panel,SetStateType.Next,spec.repeatMs,loop:spec.loop,skipFirst:spec.delayFirst);
-   case "previous": return State(source,panel,SetStateType.Previous,spec.repeatMs,loop:spec.loop,skipFirst:spec.delayFirst);
+   case "next": return State(source,panel,SetStateType.Next,spec.repeatMs,loop:spec.loop,skipFirst:spec.delayFirst,effect:spec);
+   case "previous": return State(source,panel,SetStateType.Previous,spec.repeatMs,loop:spec.loop,skipFirst:spec.delayFirst,effect:spec);
    case "stop": return State(source,panel,SetStateType.Current);
-   default: return State(source,panel,SetStateType.Diagram,specific:Lookup(states[panel],spec.state,"panel state"));
+   default: return State(source,panel,SetStateType.Diagram,specific:Lookup(states[panel],spec.state,"panel state"),effect:spec);
   }
  }
 }
@@ -785,6 +919,7 @@ public class PageSpec {
  public List<EventSpec> events {get;set;}
 }
 public class WidgetSpec {
+ public string groupName {get;set;}
  public string type {get;set;}
  public string id {get;set;}
  public string name {get;set;}
@@ -798,6 +933,7 @@ public class WidgetSpec {
  public string color {get;set;}
  public string fill {get;set;}
  public string stroke {get;set;}
+ public int rotation {get;set;}
  public int radius {get;set;}
  public string src {get;set;}
  public string placeholder {get;set;}
@@ -873,10 +1009,16 @@ public class ActionSpec {
  public int x {get;set;}
  public int y {get;set;}
  public bool animate {get;set;}
+ public string transition {get;set;}
+ public int width {get;set;}
+ public int height {get;set;}
+ public string easing {get;set;}
+ public int durationMs {get;set;}
  public int? minX {get;set;}
  public int? maxX {get;set;}
  public int? minY {get;set;}
  public int? maxY {get;set;}
+ public string xExpr {get;set;}
  public string yExpr {get;set;}
  public string value {get;set;}
  public List<LocalSpec> locals {get;set;}

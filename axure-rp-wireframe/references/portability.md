@@ -25,3 +25,5 @@
 - [smoke](../tests/smoke.json) — relative image, Unicode names, two pages, form controls, timed panels, swipe and horizontal snap.
 - [repeater](../tests/repeater.json) — dataset persistence, filters, pagination and empty data.
 - [edit](../tests/edit.json) — item rendering, add/update/delete within one session, selection, modal, vertical scroll and bounded XY drag. The [browser test](../tests/edit.cjs) checks the unaffected row after every edit.
+
+Native builds, data probes and exports share a session-local mutex in native_session.ps1. This prevents parallel skill processes from competing for the RP9 font log. Wait time is limited to ten minutes. Keep the whole scripts directory together. External RP9 applications and older scripts do not use this lock. Use a different destination for each invocation.

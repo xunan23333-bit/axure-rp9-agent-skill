@@ -9,6 +9,13 @@ using Axure.Platform.Win32;
 
 internal static class ExportAxureHtml
 {
+    private sealed class QuietExportServices : WxPlatformServices
+    {
+        public override void OpenPrototype(string url, Axure.Platform.Browser browser)
+        {
+            Console.WriteLine("Skipped automatic browser launch (local HTML export).");
+        }
+    }
     [STAThread]
     private static int Main(string[] args)
     {
@@ -37,7 +44,7 @@ internal static class ExportAxureHtml
         System.Windows.Forms.Application.EnableVisualStyles();
         Axure.Platform.Win32.Direct2d.Dx.Init();
         AxPlatform.RegisterPlatformInformation(new W32PlatformInformation());
-        AxPlatform.RegisterPlatformServiceProvider(new WxPlatformServices());
+        AxPlatform.RegisterPlatformServiceProvider(new QuietExportServices());
         var appFiles = AxPlatform.ApplicationFiles;
         appFiles.GetType().GetProperty("StartupPath").GetSetMethod(true).Invoke(appFiles, new object[] { installation });
         appFiles.Initialize();

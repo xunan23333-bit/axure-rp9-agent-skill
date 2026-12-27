@@ -1,0 +1,37 @@
+{
+  "page": "list",
+  "id": "records",
+  "name": "Records",
+  "buttons": true,
+  "rows": [
+    "one",
+    "two",
+    "three",
+    "four"
+  ],
+  "columns": {
+    "1": "Title",
+    "2": "Count"
+  },
+  "bindings": {
+    "3": {
+      "caption": "Pick",
+      "events": [
+        {
+          "eventType": "click",
+          "cases": [
+            {
+              "actions": [
+                {
+                  "type": "setText",
+                  "target": "@status",
+                  "value": "[[Item.Title]]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

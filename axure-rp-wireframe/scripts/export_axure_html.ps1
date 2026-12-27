@@ -29,8 +29,12 @@ try {
             $references | ForEach-Object { '/r:' + (Join-Path $axure "$_.dll") }
         ) ExportAxureHtml.cs
         if ($LASTEXITCODE -ne 0) { throw "Compilation failed ($LASTEXITCODE)." }
-        & .\ExportAxureHtml.exe $axure $rp $out
-        if ($LASTEXITCODE -ne 0) { throw "Axure HTML export failed ($LASTEXITCODE)." }
+        $session = Join-Path $PSScriptRoot 'native_session.ps1'
+        & $session {
+            if ((Test-Path -LiteralPath $out) -and (Get-ChildItem -LiteralPath $out -Force | Select-Object -First 1)) { throw 'Export output already exists.' }
+            & .\ExportAxureHtml.exe $axure $rp $out
+            if ($LASTEXITCODE -ne 0) { throw "Axure HTML export failed ($LASTEXITCODE)." }
+        }
     } finally { Pop-Location }
 } finally {
     if (Test-Path -LiteralPath $fontLink) { [IO.Directory]::Delete($fontLink) }

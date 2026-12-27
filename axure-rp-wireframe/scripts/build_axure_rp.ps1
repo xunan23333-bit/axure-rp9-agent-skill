@@ -1,7 +1,8 @@
 param(
     [string]$AxureDir,
     [Parameter(Mandatory)][string]$SpecPath,
-    [Parameter(Mandatory)][string]$OutRp, [string]$PreviewDir
+    [Parameter(Mandatory,ParameterSetName="Build")][string]$OutRp, [Parameter(ParameterSetName="Build")][string]$PreviewDir,
+    [Parameter(Mandatory,ParameterSetName="Probe")][string]$ProbeRp
 )
 $ErrorActionPreference = 'Stop'
 $spec = (Resolve-Path -LiteralPath $SpecPath).Path
@@ -12,6 +13,10 @@ if ($format.Format -ne 'native') {
 $envInfo = & (Join-Path $PSScriptRoot 'doctor.ps1') -AxureDir $AxureDir
 if (!$envInfo.Ready) { throw (($envInfo.Issues + $envInfo.Notes) -join ' ') }
 $axure = $envInfo.AxureDir
+if ($ProbeRp) {
+    $out = (Resolve-Path -LiteralPath $ProbeRp).Path
+    $preview = "--probe"
+} else {
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutRp)
 if ([IO.Path]::GetExtension($out) -ine '.rp' -or (Test-Path -LiteralPath $out)) {
     throw 'Choose a new output file with the .rp extension.'
@@ -25,6 +30,7 @@ if ($PreviewDir) {
     }
 }
 [void][IO.Directory]::CreateDirectory((Split-Path -Parent $out))
+}
 $compiler = $envInfo.Compiler
 $temp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $work = Join-Path $temp ('axure-rp-build-' + [guid]::NewGuid().ToString('N'))
@@ -40,8 +46,13 @@ try {
             $references | ForEach-Object { '/r:' + (Join-Path $axure "$_.dll") }
         ) BuildAxureRp.cs
         if ($LASTEXITCODE -ne 0) { throw "Compilation failed ($LASTEXITCODE)." }
-        & .\BuildAxureRp.exe $axure $spec $out $preview
-        if ($LASTEXITCODE -ne 0) { throw "Axure RP build failed ($LASTEXITCODE)." }
+        $session = Join-Path $PSScriptRoot 'native_session.ps1'
+        & $session {
+            if (!$ProbeRp -and (Test-Path -LiteralPath $out)) { throw 'RP output already exists.' }
+            if ($PreviewDir -and (Test-Path -LiteralPath $preview) -and (Get-ChildItem -LiteralPath $preview -Force | Select-Object -First 1)) { throw 'Preview output already exists.' }
+            & .\BuildAxureRp.exe $axure $spec $out $preview
+            if ($LASTEXITCODE -ne 0) { throw "Axure RP build failed ($LASTEXITCODE)." }
+        }
     } finally { Pop-Location }
 } finally {
     if (Test-Path -LiteralPath $fontLink) { [IO.Directory]::Delete($fontLink) }

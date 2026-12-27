@@ -14,7 +14,7 @@ JSON 使用 UTF-8。数组有序，字段区分大小写。坐标和尺寸使用
 
 ## 元件
 
-每个元件需有 `type`、`id`、`name`、`x`、`y`、`width`、`height`。宽高应为正数。ID 在页面内唯一，包括各动态面板状态内的元件，名称在同一画布或状态内唯一。启用背景矩形时保留名称 `Background`。数组先放底层，再放上层。`hidden` 和 `disabled` 可设初始可见性与禁用状态。
+文字和形状支持 `rotation` 角度（-360到360，按旋转前的矩形定位）。下拉列表可设置 `fontName`、`fontSize`、`color`、`fill`、`stroke`、`radius`。每个元件需有 `type`、`id`、`name`、`x`、`y`、`width`、`height`。宽高应为正数。ID 在页面内唯一，包括各动态面板状态内的元件，名称在同一画布或状态内唯一。启用背景矩形时保留名称 `Background`。数组先放底层，再放上层。`hidden` 和 `disabled` 可设初始可见性与禁用状态。
 
 | 类型 | 其余字段 |
 |---|---|
@@ -75,7 +75,7 @@ JSON 使用 UTF-8。数组有序，字段区分大小写。坐标和尺寸使用
 | `setState` | `target` 为本页面板 ID，`state` 为状态 ID 或保留值 `next`、`previous`、`stop`。前后切换时可选 `loop`、`repeatMs` 和 `delayFirst`。 |
 | `moveX` | `target` 为本页需要随拖动横移的面板 ID。可同时给整数 `minX` 和 `maxX`，限制面板左缘可达的页面横坐标。嵌套面板需要计入父面板横坐标。 |
 | `moveXY` | 在面板的 `drag` 事件内跟随拖动。`target` 为面板 ID。可省略边界或给齐 `minX`、`maxX`、`minY`、`maxY`，限制左上角的页面坐标。 |
-| `moveTo` | `target` 为面板 ID，`x`、`y` 为局部坐标。可用 `yExpr` 覆盖 `y`，如 `"[[8+RowCount*48]]"`。`animate: true` 启用160ms缓动。 |
+| `moveTo` | `target` 为面板 ID，`x`、`y` 为局部坐标。可用 `xExpr`、`yExpr` 分别覆盖 `x`、`y`，如 `"[[8+RowCount*48]]"`。`animate: true` 启用160ms缓动。 |
 | `repeaterPage` | `target` 为已开启分页的本页中继器，`page` 为 `first`、`previous`、`next` 或 `last`。 |
 | `repeaterFilter` | `target` 为本页中继器，`filterName` 为筛选名，`value` 为布尔表达式，如 `[[Item.Level == 'Starter']]`。可带 `locals` 读取外部元件。设置 `replaceFilters: true` 时应用新筛选并清除其他筛选。 |
 | `removeRepeaterFilter` | `target` 为本页中继器。填写 `filterName` 清除指定筛选，省略该字段清除全部筛选。 |
@@ -98,3 +98,12 @@ JSON 使用 UTF-8。数组有序，字段区分大小写。坐标和尺寸使用
   ]
 }
 ```
+
+
+## 原生交互动效
+
+元件支持 mouseEnter、mouseLeave、mouseDown、mouseUp。setState、show、hide、toggle 可选 transition 和 durationMs。resize 使用中心锚点调整元件宽高。作用域、参数和中间帧验收方法见[动效与状态绑定](motion.md)。pulse 仅供 bind.py 展开，不是构建器直接接受的动作。
+
+## 可编辑组合
+
+同一画布或同一个面板状态内的连续元件可设置相同的 groupName，至少两个元件。保留各元件坐标和原生事件。组合名不要与当前画布的元件名重复。构建器重开后校验各成员所属的原生组合。详见[结构复核](structure.md)。

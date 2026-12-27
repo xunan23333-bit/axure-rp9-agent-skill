@@ -1,0 +1,36 @@
+{
+  "list": [
+    {
+      "click": [
+        292,
+        120
+      ],
+      "target": "[data-label^=\"Choose one\"]",
+      "textAt": "Nova"
+    },
+    {
+      "click": [
+        292,
+        260
+      ],
+      "target": "[data-label^=\"Choose one\"]",
+      "textAt": "Echo"
+    },
+    {
+      "click": [
+        292,
+        50
+      ],
+      "target": "[data-label^=\"Choose one\"]",
+      "textAt": "Atlas"
+    },
+    {
+      "click": [
+        292,
+        190
+      ],
+      "target": "[data-label^=\"Choose one\"]",
+      "textAt": "River"
+    }
+  ]
+}

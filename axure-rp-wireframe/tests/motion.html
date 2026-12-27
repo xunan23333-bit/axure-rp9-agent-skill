@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>
+body{font:16px Arial;background:#f4f5fa;margin:24px}button{border:0;background:#253369;color:white;position:absolute;top:160px;width:96px;height:42px;border-radius:8px}#card,#hint{position:absolute;left:24px;width:312px;line-height:96px;border-radius:12px;background:#dddfff;color:#111848;text-align:center}#card{top:32px}#hint{top:228px;background:#ffddef;display:none}#next{left:24px}#back{left:132px}#help{left:240px}
+</style>
+<div id="card">First</div><button id="next">Next</button><button id="back">Back</button><button id="help">Help</button><div id="hint">Information</div>
+<script>
+const card=document.querySelector('#card'),hint=document.querySelector('#hint')
+function swap(text){card.textContent=text;card.animate(text==='First'?[{transform:'translateX(-312px)'},{transform:'translateX(0px)'}]:[{opacity:0},{opacity:1}],{duration:360,easing:'ease-in-out'})}
+document.querySelector('#next').onclick=()=>swap('Second')
+document.querySelector('#back').onclick=()=>swap('First')
+document.querySelector('#help').onmouseenter=()=>{hint.style.display='block';hint.animate([{opacity:0},{opacity:1}],{duration:300})}
+document.querySelector('#help').onmouseleave=()=>{hint.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>{if(!document.querySelector('#help').matches(':hover'))hint.style.display='none'}}
+</script>

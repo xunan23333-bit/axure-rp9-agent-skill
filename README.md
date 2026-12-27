@@ -1,8 +1,10 @@
 # Axure RP9 Agent Skill
 
-Generate editable Axure RP 9 files from JSON and verify the exported interactions. Native builds require Windows and **Axure RP 9.0.0.3665**. PowerShell 7 can check project structure on other hosts. The package contains source and test fixtures only.
+Design or reuse HTML, rebuild it as editable Axure RP 9 widgets, and verify the exported prototype. Native builds require Windows and **Axure RP 9.0.0.3665**. PowerShell 7 can check project structure on other hosts. The package contains source, documentation and test fixtures only.
 
-让Agent把需求或草图整理成JSON，生成可编辑的RP9文件，重新读取并检查页面、元件、面板状态和中继器数据。可另行导出HTML验证交互。支持原生表单、条件、定时轮播、纵向滚动、双轴拖动、弹窗及中继器筛选、分页、增删改。母版、自适应视图和排序等功能可在编辑器补齐。
+新项目先用HTML确定布局和交互，再用RP9原生元件临摹。已有HTML定稿可以直接采集，也可以继续从原生JSON构建。支持静态组合、动态面板、表单、条件、定时轮播、拖动、弹窗及中继器。导出时默认关闭自动打开浏览器的行为。
+
+采集只提供布局初稿。需要单独配置状态、触发区域和业务规则。复杂图形可能保留为局部图片，CSS动画需要选择对应的原生动作。母版、自适应视图和排序等功能可在编辑器补齐。只采集可信页面，使用示例数据，并避免在真实业务页面执行提交动作。
 
 ## Install / 安装
 
@@ -19,7 +21,22 @@ $skill = "./axure-rp-wireframe"
 & "$skill/scripts/build_axure_rp.ps1" -SpecPath "$skill/tests/edit.json" -OutRp ./out/list.rp -PreviewDir ./out/html
 ```
 
-有Node、Playwright及浏览器时，可运行 `& "$skill/scripts/selftest.ps1" -OutDir ./out/full -Browser` 测试全部样例。每次指定新输出目录。仓库CI只运行无Axure的结构检查。浏览器和RP生成需要在具备相应依赖的机器上验证。
+有Node、Playwright及浏览器时，可运行 `& "$skill/scripts/selftest.ps1" -OutDir ./out/full -Browser` 测试基础原生样例。每次指定新输出目录。仓库CI只运行无Axure的结构检查。
+
+## HTML workflow / HTML临摹与验收
+
+使用Python 3.10+、Node.js和Playwright Chromium。截图比较另需Pillow。用环境变量 `RP_PLAYWRIGHT` 指定Playwright模块路径、`RP_BROWSER` 指定浏览器程序。基础自测的环境变量见安装排查文档。
+
+```powershell
+& "$skill/scripts/motion_test.ps1" -OutDir ./out/motion
+python -B "$skill/tests/html_smoke.py" ./out/capture
+python -B "$skill/tests/structure_smoke.py"
+```
+
+1. [采集与局部查询](axure-rp-wireframe/references/html.md)说明如何固定视口、按页采集、查询依赖和比较截图。
+2. [状态绑定与动效](axure-rp-wireframe/references/motion.md)提供面板切换、弹跳和逐帧检查样例。
+3. [原生结构](axure-rp-wireframe/references/structure.md)说明何时使用组合、共享静态层和独立按钮。[中继器提取](axure-rp-wireframe/references/rows.md)只适用于同构数据行。
+4. 检查导出行为，另用 `-ProbeRp` 在临时副本上验证文字和适用的数据格能否保存重开。编辑器手工操作和实体设备需要单独验证。
 
 - [Agent入口](axure-rp-wireframe/SKILL.md) · [安装排查和测试范围](axure-rp-wireframe/references/portability.md)
 - [JSON规格](axure-rp-wireframe/references/spec.md) · [变量与表达式](axure-rp-wireframe/references/expressions.md) · [已有zee-rp规格](axure-rp-wireframe/references/zee-rp.md)
